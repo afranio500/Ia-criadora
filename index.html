@@ -1,0 +1,4109 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>IA Criadora de Aplicativos</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e8edf3;
+        --bg-soft: #f4f7fa;
+        --card: #ffffff;
+        --card-2: #eef3f7;
+        --ink: #152238;
+        --ink-soft: #4c5d74;
+        --line: #cfdae5;
+        --accent: #0b6e63;
+        --accent-ink: #ffffff;
+        --accent-soft: #d9efe9;
+        --amber: #b45309;
+        --amber-soft: #fdeeda;
+        --user-bubble: #0b6e63;
+        --user-ink: #ffffff;
+        --ai-bubble: #eef3f7;
+        --code-bg: #0d1728;
+        --code-ink: #dbe7f5;
+        --code-line: #22334d;
+        --code-dim: #7e93b3;
+        --danger: #b3261e;
+        --shadow: 0 10px 30px rgba(21, 34, 56, 0.10);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a1120;
+          --bg-soft: #0e1729;
+          --card: #121e33;
+          --card-2: #182740;
+          --ink: #e6eef8;
+          --ink-soft: #a7b8cf;
+          --line: #26385a;
+          --accent: #2dd4bf;
+          --accent-ink: #06231f;
+          --accent-soft: #123b38;
+          --amber: #fbbf24;
+          --amber-soft: #3a2c10;
+          --user-bubble: #0f766e;
+          --user-ink: #ffffff;
+          --ai-bubble: #182740;
+          --code-bg: #081020;
+          --code-ink: #dbe7f5;
+          --code-line: #1d2c47;
+          --code-dim: #7e93b3;
+          --danger: #f28b82;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-text-size-adjust: 100%;
+        display: flex; flex-direction: column; min-height: 100dvh;
+      }
+      [hidden] { display: none !important; }
+      button, select, textarea, input { font: inherit; color: inherit; }
+      button { cursor: pointer; min-height: 44px; }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        padding: 12px 16px;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+      }
+      .local-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: 0.86rem; font-weight: 600;
+        background: var(--accent-soft); color: var(--ink);
+        border: 1px solid var(--line);
+        padding: 8px 12px; border-radius: 999px;
+      }
+      .local-pill .dot {
+        width: 9px; height: 9px; border-radius: 50%;
+        background: var(--accent); flex: none;
+      }
+      .topbar .spacer { flex: 1; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 1px solid var(--line); background: var(--card-2); color: var(--ink);
+        border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 0.92rem;
+        text-decoration: none;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .btn.primary:hover { filter: brightness(1.07); }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn.small { min-height: 40px; padding: 7px 12px; font-size: 0.86rem; border-radius: 10px; }
+      .btn svg { width: 17px; height: 17px; flex: none; }
+
+      /* ---------- Layout ---------- */
+      .layout {
+        display: grid; grid-template-columns: minmax(360px, 480px) 1fr;
+        gap: 16px; padding: 16px; align-items: stretch;
+        flex: 1; min-height: 0; width: 100%;
+        max-width: 1600px; margin: 0 auto;
+      }
+      .card {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+      }
+      .card-head {
+        padding: 16px 18px 12px; border-bottom: 1px solid var(--line);
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start;
+      }
+      .card-head h1, .card-head h2 { font-size: 1.18rem; margin: 0; line-height: 1.25; }
+      .card-head p { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.45; }
+      .head-main { flex: 1 1 220px; min-width: 0; }
+      .lang-picker { display: flex; flex-direction: column; gap: 4px; }
+      .lang-picker label { font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); }
+      .lang-picker select {
+        min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--bg-soft); padding: 8px 10px; font-weight: 600;
+      }
+
+      /* ---------- Chat ---------- */
+      .messages {
+        flex: 1; overflow-y: auto; padding: 16px 18px;
+        display: flex; flex-direction: column; gap: 12px;
+        background: var(--bg-soft);
+        scroll-behavior: smooth;
+      }
+      .msg { max-width: 92%; padding: 12px 14px; border-radius: 16px; line-height: 1.55; font-size: 0.96rem; }
+      .msg .who { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 5px; opacity: 0.75; }
+      .msg .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .msg.ai { background: var(--ai-bubble); border: 1px solid var(--line); border-bottom-left-radius: 5px; align-self: flex-start; }
+      .msg.user { background: var(--user-bubble); color: var(--user-ink); border-bottom-right-radius: 5px; align-self: flex-end; }
+      .msg code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.86em; background: rgba(127, 147, 179, 0.22);
+        padding: 1px 5px; border-radius: 5px;
+      }
+      .typing { display: inline-flex; gap: 5px; align-items: center; padding: 4px 2px; }
+      .typing span { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); animation: blink 1s infinite; }
+      .typing span:nth-child(2) { animation-delay: 0.18s; }
+      .typing span:nth-child(3) { animation-delay: 0.36s; }
+      @keyframes blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .typing span { animation: none; }
+        .messages { scroll-behavior: auto; }
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px 0; background: var(--bg-soft); }
+      .chips:empty { padding: 0; }
+      .chip {
+        border: 1.5px solid var(--accent); color: var(--ink); background: var(--card);
+        border-radius: 999px; padding: 9px 15px; font-weight: 600; font-size: 0.9rem;
+        min-height: 44px; text-align: left;
+      }
+      .chip:hover { background: var(--accent-soft); }
+      .chip.example { border-color: var(--line); font-weight: 500; }
+      .chip.example:hover { border-color: var(--accent); }
+      .composer {
+        display: flex; gap: 10px; align-items: flex-end;
+        padding: 12px 18px 6px; background: var(--bg-soft);
+      }
+      .composer textarea {
+        flex: 1; resize: vertical; min-height: 52px; max-height: 150px;
+        border: 1.5px solid var(--line); border-radius: 14px;
+        background: var(--card); padding: 13px 14px; line-height: 1.45;
+      }
+      .composer textarea::placeholder { color: var(--ink-soft); }
+      .send-btn { min-height: 52px; padding: 12px 20px; border-radius: 14px; }
+      .hint { margin: 0; padding: 4px 18px 14px; font-size: 0.8rem; color: var(--ink-soft); background: var(--bg-soft); }
+
+      /* ---------- Code panel ---------- */
+      .code-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .code-body {
+        flex: 1; min-height: 0; display: grid;
+        grid-template-columns: 215px 1fr;
+      }
+      .file-list {
+        border-right: 1px solid var(--line); background: var(--bg-soft);
+        padding: 12px 10px; overflow-y: auto;
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .file-list .fl-title { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); padding: 2px 8px 6px; }
+      .file-item {
+        display: flex; align-items: center; gap: 8px; width: 100%;
+        text-align: left; border: 1px solid transparent; background: transparent;
+        border-radius: 10px; padding: 10px; min-height: 44px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84rem; overflow-wrap: anywhere;
+      }
+      .file-item:hover { background: var(--card-2); }
+      .file-item.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+      .file-item .fsize { margin-left: auto; font-size: 0.72rem; color: var(--ink-soft); flex: none; }
+      .file-empty { color: var(--ink-soft); font-size: 0.88rem; line-height: 1.5; padding: 4px 8px; }
+      .code-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--code-bg); }
+      .file-meta {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        padding: 10px 16px; border-bottom: 1px solid var(--code-line);
+        color: var(--code-dim); font-size: 0.82rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .file-meta strong { color: var(--code-ink); }
+      .code-scroll { flex: 1; overflow: auto; min-height: 0; }
+      pre.code {
+        margin: 0; padding: 16px 18px 28px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 13px; line-height: 1.6; color: var(--code-ink);
+        tab-size: 2; counter-reset: ln;
+      }
+      pre.code .ln { display: block; white-space: pre; padding-left: 3.4em; position: relative; min-height: 1.6em; }
+      pre.code .ln::before {
+        counter-increment: ln; content: counter(ln);
+        position: absolute; left: 0; width: 2.4em; text-align: right;
+        color: var(--code-dim); opacity: 0.65; user-select: none;
+      }
+      pre.code.wrap .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
+      pre.code.empty { color: var(--code-dim); font-family: system-ui, sans-serif; font-size: 0.95rem; line-height: 1.65; max-width: 52ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+      /* ---------- Teste grátis e assinatura ---------- */
+      .plan-bar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+        padding: 9px 16px;
+        background: var(--amber-soft); color: var(--ink);
+        border-bottom: 1px solid var(--line);
+        font-size: 0.9rem;
+      }
+      .plan-bar.active { background: var(--accent-soft); }
+      .plan-text { margin: 0; flex: 1 1 260px; min-width: 0; line-height: 1.45; }
+      .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-soft); }
+      .btn.ghost:hover { border-color: var(--line); color: var(--ink); }
+
+      .modal-backdrop {
+        position: fixed; inset: 0; z-index: 70;
+        background: rgba(6, 12, 24, 0.58);
+        display: none; align-items: center; justify-content: center;
+        padding: 14px; overflow-y: auto;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        background: var(--card); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+        width: 100%; max-width: 580px;
+        max-height: calc(100dvh - 28px); overflow-y: auto;
+        padding: 20px;
+        margin: auto;
+      }
+      .modal-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+      .modal-head h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; flex: 1; min-width: 0; }
+      .modal p { line-height: 1.55; }
+      .price-line { font-size: 1.05rem; margin: 8px 0; }
+      .price-line strong { font-size: 1.9rem; letter-spacing: -0.01em; }
+      .status-box {
+        background: var(--bg-soft); border: 1px solid var(--line);
+        border-radius: 12px; padding: 11px 14px; margin: 12px 0;
+        font-size: 0.94rem;
+      }
+      .steps { margin: 14px 0 4px; padding-left: 1.35em; display: grid; gap: 18px; }
+      .steps > li::marker { font-weight: 800; color: var(--accent); }
+      .steps .step-title { font-weight: 700; display: block; margin-bottom: 7px; }
+      .steps p { margin: 7px 0; color: var(--ink-soft); font-size: 0.93rem; }
+      .code-box {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem; overflow-wrap: anywhere; word-break: break-word;
+        background: var(--card-2); border: 1px dashed var(--line);
+        border-radius: 12px; padding: 12px 14px; margin: 8px 0;
+        min-height: 48px; display: flex; align-items: center;
+      }
+      .code-box.empty { font-family: inherit; color: var(--amber); font-weight: 600; }
+      .field { display: flex; flex-direction: column; gap: 5px; margin: 12px 0; }
+      .field label { font-weight: 700; font-size: 0.92rem; }
+      .field .help { color: var(--ink-soft); font-size: 0.85rem; line-height: 1.45; }
+      .text-input {
+        width: 100%; min-width: 0; min-height: 48px;
+        border: 1.5px solid var(--line); border-radius: 12px;
+        background: var(--bg-soft); color: var(--ink);
+        padding: 11px 13px; font-size: 1rem;
+      }
+      .text-input.code-input {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        text-transform: uppercase; letter-spacing: 0.03em;
+      }
+      .form-msg { border-radius: 12px; padding: 11px 14px; margin: 12px 0 0; font-size: 0.94rem; line-height: 1.5; }
+      .form-msg:empty { display: none; }
+      .form-msg.error { background: var(--amber-soft); color: var(--ink); border: 1px solid var(--amber); }
+      .form-msg.success { background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); }
+      .modal .note { color: var(--ink-soft); font-size: 0.88rem; margin-top: 16px; }
+      .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .modal-actions .btn { flex: 1 1 180px; }
+      .owner-section { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+      .owner-section h3 { margin: 0 0 6px; font-size: 1.05rem; }
+      .owner-section > p { margin: 0 0 8px; color: var(--ink-soft); font-size: 0.92rem; }
+      .warning-box {
+        background: var(--amber-soft); border: 1px solid var(--line);
+        border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.55;
+      }
+      .generated-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin-top: 10px; }
+      .generated-row .text-input { flex: 1 1 230px; }
+      .days-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+      .days-row .field { flex: 1 1 150px; margin: 0; }
+
+      /* ---------- History drawer ---------- */
+      .backdrop {
+        position: fixed; inset: 0; background: rgba(6, 12, 24, 0.55);
+        z-index: 40; display: none;
+      }
+      .backdrop.open { display: block; }
+      .drawer {
+        position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+        width: min(420px, 94vw); background: var(--card); color: var(--ink);
+        border-left: 1px solid var(--line); box-shadow: var(--shadow);
+        transform: translateX(105%); transition: transform 0.22s ease;
+        display: flex; flex-direction: column;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .drawer.open { transform: translateX(0); }
+      @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+      .drawer-head {
+        display: flex; align-items: center; gap: 10px;
+        padding: 16px 18px; border-bottom: 1px solid var(--line);
+      }
+      .drawer-head h2 { margin: 0; font-size: 1.1rem; flex: 1; }
+      .drawer-body { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+      .proj {
+        border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px;
+        background: var(--bg-soft);
+      }
+      .proj h3 { margin: 0 0 3px; font-size: 0.98rem; }
+      .proj p { margin: 0; color: var(--ink-soft); font-size: 0.83rem; line-height: 1.5; }
+      .proj .proj-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .btn.danger { color: var(--danger); }
+      .drawer-empty { color: var(--ink-soft); line-height: 1.6; font-size: 0.92rem; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--bg-soft);
+        padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 0.92rem;
+        opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 90; max-width: 92vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 920px) {
+        .layout { display: block; height: auto; flex: none; padding: 12px; }
+        .plan-bar { padding: 9px 12px; }
+        .modal { padding: 16px; }
+        .modal-backdrop { padding: 10px; }
+        .chat-card { height: min(82dvh, 760px); }
+        .code-card { margin-top: 14px; height: min(78dvh, 720px); }
+        .code-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+        .file-list {
+          flex-direction: row; flex-wrap: wrap; align-items: center;
+          border-right: 0; border-bottom: 1px solid var(--line);
+          overflow-y: visible; padding: 10px 12px;
+        }
+        .file-list .fl-title { width: 100%; padding-bottom: 2px; }
+        .file-item { width: auto; border: 1px solid var(--line); background: var(--card); }
+        .file-item .fsize { display: none; }
+        .msg { max-width: 96%; }
+        .topbar { padding: 10px 12px; }
+        .btn { padding: 10px 13px; }
+        .composer { padding: 10px 12px 4px; }
+        .messages { padding: 14px 12px; }
+        .chips { padding: 10px 12px 0; }
+        .hint { padding: 4px 12px 12px; }
+        .card-head { padding: 14px 14px 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="local-pill"><span class="dot" aria-hidden="true"></span>100% local — nada sai deste aparelho</span>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="historyBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Meus projetos <span id="historyCount"></span>
+      </button>
+      <button type="button" class="btn primary" id="downloadSelfBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>
+        Baixar esta IA (HTML offline)
+      </button>
+    </header>
+
+    <div class="plan-bar" id="planBar" role="region" aria-label="Teste grátis e assinatura">
+      <p class="plan-text" id="planText">Teste grátis de 2 meses ativo neste aparelho.</p>
+      <button type="button" class="btn primary small" id="subscribeBtn">Assinar agora</button>
+      <button type="button" class="btn small ghost" id="ownerBtn">Área do dono</button>
+    </div>
+
+    <main class="layout">
+      <!-- Chat -->
+      <section class="card chat-card" aria-label="Conversa com a IA">
+        <div class="card-head">
+          <div class="head-main">
+            <h1>Descreva o aplicativo que você quer</h1>
+            <p>Converse comigo em português: eu interpreto o pedido aqui no aparelho, pergunto o que faltar e gero o código completo — sem Google, sem servidor, sem banco externo.</p>
+          </div>
+          <div class="lang-picker">
+            <label for="langSelect">Linguagem</label>
+            <select id="langSelect">
+              <option value="">Perguntar para mim</option>
+              <option value="html">HTML / CSS / JavaScript</option>
+              <option value="python">Python</option>
+              <option value="java">Java</option>
+              <option value="kotlin">Kotlin</option>
+              <option value="csharp">C#</option>
+              <option value="php">PHP</option>
+              <option value="typescript">TypeScript</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" aria-live="polite" aria-label="Mensagens da conversa"></div>
+        <div class="chips" id="chips" aria-label="Sugestões rápidas"></div>
+
+        <form class="composer" id="composer">
+          <label class="sr-only" for="input">Descreva o aplicativo ou peça um ajuste</label>
+          <textarea id="input" rows="2" placeholder="Ex.: quero um app de estoque para minha loja, com cadastro de produtos, busca e relatório"></textarea>
+          <button type="submit" class="btn primary send-btn" id="sendBtn">Enviar</button>
+        </form>
+        <p class="hint">Enter envia · Shift+Enter quebra a linha · Depois de gerar, peça ajustes: “troca para Python”, “adiciona gráficos”, “muda o nome para …”.</p>
+      </section>
+
+      <!-- Code -->
+      <section class="card code-card" id="codeCard" aria-label="Código do projeto gerado">
+        <div class="card-head">
+          <div class="head-main">
+            <h2 id="projectTitle">Código do projeto</h2>
+            <p id="projectMeta">Quando você descrever um app e escolher a linguagem, os arquivos aparecem aqui.</p>
+          </div>
+          <div class="code-actions">
+            <button type="button" class="btn small" id="wrapBtn" aria-pressed="false">Quebrar linhas</button>
+            <button type="button" class="btn small" id="copyBtn" disabled>Copiar arquivo</button>
+            <button type="button" class="btn small" id="downloadFileBtn" disabled>Baixar arquivo</button>
+            <button type="button" class="btn small primary" id="downloadZipBtn" disabled>Baixar projeto (.zip)</button>
+          </div>
+        </div>
+        <div class="code-body">
+          <nav class="file-list" id="fileList" aria-label="Arquivos do projeto">
+            <span class="fl-title">Arquivos</span>
+            <p class="file-empty">Nenhum projeto gerado ainda.</p>
+          </nav>
+          <div class="code-view">
+            <div class="file-meta" id="fileMeta"><span>Nenhum arquivo selecionado</span></div>
+            <div class="code-scroll">
+              <pre class="code empty" id="codePre">O código gerado vai aparecer aqui, arquivo por arquivo.
+
+Você poderá copiar, baixar um arquivo só ou baixar o projeto inteiro em .zip — tudo gerado localmente, sem enviar nada para a internet.</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- History -->
+    <div class="backdrop" id="backdrop"></div>
+    <aside class="drawer" id="drawer" aria-label="Projetos salvos neste aparelho" aria-hidden="true">
+      <div class="drawer-head">
+        <h2>Meus projetos</h2>
+        <button type="button" class="btn small" id="newProjectBtn">Novo app</button>
+        <button type="button" class="btn small" id="closeDrawerBtn">Fechar</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <!-- Assinatura via Pix manual -->
+    <div class="modal-backdrop" id="subBackdrop" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="subTitle">
+        <div class="modal-head">
+          <h2 id="subTitle">Assinatura mensal</h2>
+          <button type="button" class="btn small" id="closeSubBtn">Fechar</button>
+        </div>
+        <p class="price-line"><strong id="subPrice">R$ 20,00</strong>/mês, via Pix manual</p>
+        <p>Você testa grátis por <strong>2 meses (60 dias)</strong>. Depois, para continuar gerando aplicativos, assine por mês — sem cobrança automática: se não quiser continuar, é só não renovar.</p>
+        <p class="status-box" id="subStatus">Verificando seu teste grátis…</p>
+
+        <ol class="steps">
+          <li>
+            <span class="step-title">Pague via Pix</span>
+            <div class="code-box" id="subPixKey">Chave Pix ainda não configurada pelo dono</div>
+            <button type="button" class="btn" id="copyPixBtn" disabled>Copiar chave Pix</button>
+          </li>
+          <li>
+            <span class="step-title">Envie o comprovante</span>
+            <p>Depois de pagar, envie o comprovante do Pix para o contato abaixo. Você receberá um <strong>código de ativação</strong>.</p>
+            <div class="code-box" id="subContact">Contato ainda não configurado pelo dono</div>
+            <button type="button" class="btn" id="copyContactBtn" disabled>Copiar contato</button>
+          </li>
+          <li>
+            <span class="step-title">Ative com o código recebido</span>
+            <form id="activationForm">
+              <div class="field">
+                <label for="activationInput">Código de ativação</label>
+                <input class="text-input code-input" id="activationInput" type="text"
+                  placeholder="Cole o código recebido" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <span class="help">Cada código libera 30 dias neste aparelho/navegador. Ao renovar, os dias somam ao vencimento atual — você não perde dias.</span>
+              </div>
+              <button type="submit" class="btn primary" id="activateBtn">Ativar assinatura</button>
+              <p class="form-msg" id="activationMsg" role="status" aria-live="polite"></p>
+            </form>
+          </li>
+        </ol>
+
+        <p class="note">Seus projetos já salvos continuam seus: mesmo com o teste ou a assinatura vencidos, você pode abrir, copiar e baixar tudo em “Meus projetos”. Só a geração de novos aplicativos fica pausada até assinar.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn primary" id="subDoneBtn" hidden>Continuar usando a IA</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Área do dono -->
+    <div class="modal-backdrop" id="ownerBackdrop" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="ownerTitle">
+        <div class="modal-head">
+          <h2 id="ownerTitle">Área do dono</h2>
+          <button type="button" class="btn small" id="closeOwnerBtn">Fechar</button>
+        </div>
+
+        <div id="ownerAuth">
+          <p id="ownerAuthText">Crie uma senha para proteger esta área neste navegador.</p>
+          <form id="ownerCreateForm">
+            <div class="field">
+              <label for="newOwnerPass">Crie sua senha do dono</label>
+              <input class="text-input" id="newOwnerPass" type="password" autocomplete="new-password" />
+              <span class="help">Use uma senha forte, com pelo menos 8 caracteres, que você não usa em outros lugares. Guardamos só uma versão protegida (hash) dela — nunca a senha em si. Sem servidor, não há recuperação: se esquecer, só limpando os dados do navegador, o que também apaga projetos e configurações locais.</span>
+            </div>
+            <div class="field">
+              <label for="confirmOwnerPass">Repita a senha</label>
+              <input class="text-input" id="confirmOwnerPass" type="password" autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn primary">Criar senha e entrar</button>
+            <p class="form-msg" id="ownerCreateMsg" role="alert" aria-live="polite"></p>
+          </form>
+          <form id="ownerLoginForm" hidden>
+            <div class="field">
+              <label for="ownerPass">Senha do dono</label>
+              <input class="text-input" id="ownerPass" type="password" autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn primary">Entrar</button>
+            <p class="form-msg" id="ownerLoginMsg" role="alert" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div id="ownerPanel" hidden>
+          <p class="status-box" id="ownerStatus"></p>
+
+          <section class="owner-section" aria-labelledby="cfgTitle">
+            <h3 id="cfgTitle">Configuração da assinatura</h3>
+            <p>Preencha quando quiser. Salvar muda esta cópia neste navegador na hora; para os assinantes verem, baixe a IA configurada abaixo e publique no GitHub.</p>
+            <form id="configForm">
+              <div class="field">
+                <label for="cfgPix">Chave Pix</label>
+                <input class="text-input" id="cfgPix" type="text" autocomplete="off" spellcheck="false"
+                  placeholder="Cole sua chave Pix (de preferência a aleatória do banco)" />
+                <span class="help">Ela ficará visível para qualquer pessoa que abrir a IA publicada. Por isso, prefira a chave aleatória — não CPF, telefone ou e-mail.</span>
+              </div>
+              <div class="field">
+                <label for="cfgContact">Contato para receber comprovantes</label>
+                <input class="text-input" id="cfgContact" type="text" autocomplete="off"
+                  placeholder="Ex.: WhatsApp (11) 99999-9999 ou seu e-mail" />
+                <span class="help">Também ficará visível na página publicada. Use um contato que você queira deixar público para assinantes.</span>
+              </div>
+              <div class="field">
+                <label for="cfgPrice">Preço mensal (R$)</label>
+                <input class="text-input" id="cfgPrice" type="text" inputmode="decimal" autocomplete="off" value="20" />
+              </div>
+              <button type="submit" class="btn primary">Salvar configuração</button>
+              <p class="form-msg" id="configMsg" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="owner-section" aria-labelledby="genTitle">
+            <h3 id="genTitle">Gerar código de ativação</h3>
+            <p>Depois de confirmar o Pix do assinante, gere um código e envie para ele. O código carrega a data de vencimento e uma verificação, para a IA validar offline, sem servidor.</p>
+            <div class="days-row">
+              <div class="field">
+                <label for="genDays">Dias liberados</label>
+                <input class="text-input" id="genDays" type="number" min="1" max="3650" step="1" value="30" inputmode="numeric" />
+              </div>
+              <button type="button" class="btn primary" id="generateCodeBtn">Gerar código</button>
+            </div>
+            <div class="generated-row">
+              <label class="sr-only" for="generatedCode">Código de ativação gerado</label>
+              <input class="text-input code-input" id="generatedCode" type="text" readonly
+                placeholder="O código gerado aparece aqui" />
+              <button type="button" class="btn" id="copyCodeBtn" disabled>Copiar código</button>
+            </div>
+            <p class="form-msg" id="generatedInfo" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="owner-section" aria-labelledby="publishTitle">
+            <h3 id="publishTitle">Publicar no GitHub</h3>
+            <p>Baixe a cópia já com chave Pix, contato e preço embutidos (e a proteção da sua senha do dono) e envie como <strong>index.html</strong> no repositório do GitHub Pages, substituindo o arquivo anterior. É essa cópia que os assinantes verão configurada.</p>
+            <button type="button" class="btn primary" id="downloadConfiguredBtn">Baixar IA configurada para o GitHub (index.html)</button>
+          </section>
+
+          <section class="owner-section" aria-labelledby="warnTitle">
+            <h3 id="warnTitle">Um aviso honesto</h3>
+            <p class="warning-box">Como esta é uma página pública e sem servidor, a trava é uma barreira simples: quem entende de código pode burlar, códigos podem ser compartilhados entre aparelhos e limpar os dados do navegador reinicia o teste grátis. Não compartilhe sua senha do dono nem gere códigos sem confirmar o pagamento. Se um dia tiver muitos assinantes, vale migrar para assinatura automática com servidor.</p>
+            <div class="modal-actions">
+              <button type="button" class="btn" id="lockOwnerBtn">Bloquear área do dono</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>/*CONFIG_INICIO*/window.IA_CONFIG_EMBUTIDA = null;/*CONFIG_FIM*/</script>
+    <script>
+    'use strict';
+    /* Captura o documento antes de qualquer interação: é este arquivo que o
+       botão "Baixar esta IA (HTML offline)" entrega — um HTML único que
+       funciona sem rede. */
+    var SELF_HTML = '<!doctype html>\n' + document.documentElement.outerHTML;
+
+    /* ================= Utilidades ================= */
+    function $(id) { return document.getElementById(id); }
+    function norm(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function slugify(s) {
+      return norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'meu-app';
+    }
+    function pascal(s) {
+      return slugify(s).split('-').map(function (w) {
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      }).join('') || 'MeuApp';
+    }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    function fmtBytes(n) {
+      if (n < 1024) return n + ' B';
+      return (n / 1024).toFixed(1).replace('.', ',') + ' KB';
+    }
+    function has(text, words) {
+      for (var i = 0; i < words.length; i++) {
+        if (new RegExp('(^|[^a-z0-9])' + words[i] + '([^a-z0-9]|$)').test(text)) return true;
+      }
+      return false;
+    }
+
+    /* Armazenamento local com reserva em memória (se o navegador bloquear). */
+    var memoryStore = {};
+    var store = {
+      get: function (k) {
+        try { return window.localStorage.getItem(k); }
+        catch (e) { return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null; }
+      },
+      set: function (k, v) {
+        try { window.localStorage.setItem(k, v); }
+        catch (e) { memoryStore[k] = v; }
+      }
+    };
+    var HISTORY_KEY = 'ia-criadora-de-apps:projetos:v1';
+
+    /* ================= Teste grátis, assinatura Pix e área do dono =================
+       Tudo local, sem rede: o teste de 60 dias, o vencimento da assinatura,
+       a configuração do dono e os códigos usados ficam no localStorage
+       deste navegador. O código de ativação carrega a data de vencimento,
+       a quantidade de dias e uma verificação (checksum) calculada com uma
+       chave da própria IA, para validar offline em qualquer aparelho que
+       abra esta mesma página. É uma barreira simples, não uma trava forte:
+       o código da página é público. */
+    var DAY_MS = 24 * 60 * 60 * 1000;
+    var TRIAL_DAYS = 60;
+    var DEFAULT_PRICE = 20;
+    var TRIAL_KEY = 'ia-criadora-de-apps:teste-inicio:v1';
+    var SUBSCRIPTION_KEY = 'ia-criadora-de-apps:assinatura-vencimento:v1';
+    var CONFIG_KEY = 'ia-criadora-de-apps:config:v1';
+    var OWNER_KEY = 'ia-criadora-de-apps:dono-senha:v1';
+    var USED_CODES_KEY = 'ia-criadora-de-apps:codigos-usados:v1';
+    var CODE_SECRET = 'ia-criadora-de-aplicativos::codigo-de-ativacao::v1';
+    var ownerUnlocked = false;
+
+    function storedNumber(key) {
+      var n = Number(store.get(key));
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+    var trialStart = storedNumber(TRIAL_KEY);
+    if (!trialStart) {
+      trialStart = Date.now();
+      store.set(TRIAL_KEY, String(trialStart));
+    }
+    var subscriptionEnd = storedNumber(SUBSCRIPTION_KEY);
+
+    function sanitizeConfig(raw) {
+      var cfg = (raw && typeof raw === 'object') ? raw : {};
+      var price = Number(String(cfg.preco == null ? DEFAULT_PRICE : cfg.preco).replace(',', '.'));
+      if (!isFinite(price) || price <= 0) price = DEFAULT_PRICE;
+      var dono = null;
+      if (cfg.dono && typeof cfg.dono === 'object' && cfg.dono.salt && cfg.dono.hash) {
+        dono = { salt: String(cfg.dono.salt), hash: String(cfg.dono.hash) };
+        if (cfg.dono.kdf) dono.kdf = String(cfg.dono.kdf);
+        if (cfg.dono.iter) dono.iter = Number(cfg.dono.iter) || 0;
+      }
+      return {
+        pix: String(cfg.pix || '').trim(),
+        contato: String(cfg.contato || '').trim(),
+        preco: Math.round(price * 100) / 100,
+        dono: dono
+      };
+    }
+    function loadConfig() {
+      var embedded = null;
+      try { embedded = window.IA_CONFIG_EMBUTIDA || null; } catch (e) { embedded = null; }
+      var local = null;
+      try { local = JSON.parse(store.get(CONFIG_KEY) || 'null'); } catch (e) { local = null; }
+      /* A configuração salva pelo dono neste navegador manda (ele pode
+         corrigir e baixar uma cópia nova); sem ela, vale a embutida na
+         cópia publicada no GitHub. */
+      var cfg = sanitizeConfig(local || embedded || {});
+      if (!cfg.dono && embedded) cfg.dono = sanitizeConfig(embedded).dono;
+      return cfg;
+    }
+    var appConfig = loadConfig();
+    function persistConfig() {
+      store.set(CONFIG_KEY, JSON.stringify(appConfig));
+    }
+
+    function fmtMoney(value) {
+      return 'R$ ' + Number(value).toFixed(2).replace('.', ',');
+    }
+    function fmtDate(ms) {
+      var d = new Date(ms);
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+    }
+    function trialEndMs() { return trialStart + TRIAL_DAYS * DAY_MS; }
+    function isTrialActive() { return Date.now() < trialEndMs(); }
+    function isSubscriptionActive() { return subscriptionEnd > Date.now(); }
+    function hasAccess() { return isTrialActive() || isSubscriptionActive(); }
+    function daysLeft(untilMs) {
+      return Math.max(0, Math.ceil((untilMs - Date.now()) / DAY_MS));
+    }
+    function dayWord(n) { return n === 1 ? 'dia' : 'dias'; }
+
+    function planStatusHtml() {
+      var price = fmtMoney(appConfig.preco);
+      if (isSubscriptionActive() && isTrialActive()) {
+        return '<strong>Assinatura ativa até ' + fmtDate(subscriptionEnd) + '.</strong> ' +
+          'Seu teste grátis também vale até ' + fmtDate(trialEndMs()) + '.';
+      }
+      if (isSubscriptionActive()) {
+        return '<strong>Assinatura ativa até ' + fmtDate(subscriptionEnd) + '</strong> ' +
+          '(' + daysLeft(subscriptionEnd) + ' ' + dayWord(daysLeft(subscriptionEnd)) + '). ' +
+          'Renove por ' + price + '/mês via Pix quando quiser — os dias somam.';
+      }
+      if (isTrialActive()) {
+        var left = daysLeft(trialEndMs());
+        return '<strong>Teste grátis: restam ' + left + ' ' + dayWord(left) + '</strong> ' +
+          '(até ' + fmtDate(trialEndMs()) + '). Depois, ' + price + '/mês via Pix.';
+      }
+      if (subscriptionEnd) {
+        return '<strong>Sua assinatura venceu em ' + fmtDate(subscriptionEnd) + '.</strong> ' +
+          'Assine por ' + price + '/mês via Pix para voltar a gerar aplicativos. ' +
+          'Seus projetos salvos continuam acessíveis.';
+      }
+      return '<strong>Seu teste grátis terminou em ' + fmtDate(trialEndMs()) + '.</strong> ' +
+        'Assine por ' + price + '/mês via Pix para voltar a gerar aplicativos. ' +
+        'Seus projetos salvos continuam acessíveis.';
+    }
+    function refreshPlanUI() {
+      var bar = $('planBar');
+      if (bar) bar.classList.toggle('active', hasAccess());
+      if ($('planText')) $('planText').innerHTML = planStatusHtml();
+      if ($('subscribeBtn')) {
+        $('subscribeBtn').textContent = isSubscriptionActive() ? 'Renovar assinatura' : 'Assinar agora';
+      }
+      if ($('subPrice')) $('subPrice').textContent = fmtMoney(appConfig.preco);
+      if ($('subStatus')) {
+        if (isSubscriptionActive()) {
+          $('subStatus').textContent = 'Assinatura ativa até ' + fmtDate(subscriptionEnd) +
+            '. Se ativar um novo código agora, os dias somam a esse vencimento.';
+        } else if (isTrialActive()) {
+          var left = daysLeft(trialEndMs());
+          $('subStatus').textContent = 'Você está no teste grátis: restam ' + left + ' ' +
+            dayWord(left) + ' (até ' + fmtDate(trialEndMs()) + '). Pode assinar desde já, se quiser.';
+        } else if (subscriptionEnd) {
+          $('subStatus').textContent = 'Sua assinatura venceu em ' + fmtDate(subscriptionEnd) +
+            '. Ative um novo código para voltar a gerar aplicativos.';
+        } else {
+          $('subStatus').textContent = 'Seu teste grátis de 2 meses terminou em ' +
+            fmtDate(trialEndMs()) + '. Assine para voltar a gerar aplicativos.';
+        }
+      }
+      var pixBox = $('subPixKey');
+      if (pixBox) {
+        pixBox.textContent = appConfig.pix || 'Chave Pix ainda não configurada pelo dono';
+        pixBox.classList.toggle('empty', !appConfig.pix);
+      }
+      if ($('copyPixBtn')) $('copyPixBtn').disabled = !appConfig.pix;
+      var contactBox = $('subContact');
+      if (contactBox) {
+        contactBox.textContent = appConfig.contato || 'Contato ainda não configurado pelo dono';
+        contactBox.classList.toggle('empty', !appConfig.contato);
+      }
+      if ($('copyContactBtn')) $('copyContactBtn').disabled = !appConfig.contato;
+      if ($('ownerStatus')) {
+        $('ownerStatus').innerHTML = planStatusHtml() +
+          '<br>Preço atual: <strong>' + fmtMoney(appConfig.preco) + '/mês</strong>' +
+          (appConfig.pix ? '' : ' · chave Pix ainda não preenchida') +
+          (appConfig.contato ? '' : ' · contato ainda não preenchido') + '.';
+      }
+    }
+
+    /* Hash simples e rápido (cyrb53), suficiente para checksum de código e
+       para não guardar a senha do dono em texto puro neste aparelho. */
+    function hashString(str, seed) {
+      var h1 = 0xdeadbeef ^ (seed || 0);
+      var h2 = 0x41c6ce57 ^ (seed || 0);
+      for (var i = 0; i < str.length; i++) {
+        var ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+    }
+    function hashPassword(password, salt) {
+      var result = salt + '::' + password;
+      for (var i = 0; i < 4000; i++) result = hashString(result + '::' + salt, i % 97);
+      return result;
+    }
+    /* Senha do dono com PBKDF2-SHA256 (WebCrypto, no próprio aparelho)
+       sempre que disponível; a versão acima é só reserva para navegadores
+       sem WebCrypto. Mesmo assim, use senha forte: a proteção da área do
+       dono viaja na cópia pública para os assinantes não entrarem nela. */
+    var OWNER_KDF_ITERATIONS = 120000;
+    function randomSalt() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        return Array.prototype.map.call(bytes, function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+      }
+      return uid() + Math.random().toString(36).slice(2, 12);
+    }
+    function deriveOwnerHash(password, salt, iterations) {
+      if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) {
+        return Promise.resolve(hashPassword(password, salt));
+      }
+      var encoder = new TextEncoder();
+      return window.crypto.subtle.importKey(
+        'raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']
+      ).then(function (key) {
+        return window.crypto.subtle.deriveBits({
+          name: 'PBKDF2',
+          salt: encoder.encode(salt),
+          iterations: iterations || OWNER_KDF_ITERATIONS,
+          hash: 'SHA-256'
+        }, key, 256);
+      }).then(function (bits) {
+        return Array.prototype.map.call(new Uint8Array(bits), function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+      }).catch(function () {
+        return hashPassword(password, salt);
+      });
+    }
+    function makeOwnerCredential(password) {
+      var salt = randomSalt();
+      var useKdf = !!(window.crypto && window.crypto.subtle && window.TextEncoder);
+      return deriveOwnerHash(password, salt, OWNER_KDF_ITERATIONS).then(function (hash) {
+        var credential = { salt: salt, hash: hash };
+        if (useKdf) {
+          credential.kdf = 'pbkdf2-sha256';
+          credential.iter = OWNER_KDF_ITERATIONS;
+        }
+        return credential;
+      });
+    }
+    function verifyOwnerPassword(password, credential) {
+      if (!credential) return Promise.resolve(false);
+      if (credential.kdf === 'pbkdf2-sha256') {
+        return deriveOwnerHash(password, credential.salt, credential.iter).then(function (hash) {
+          return hash === credential.hash;
+        });
+      }
+      return Promise.resolve(hashPassword(password, credential.salt) === credential.hash);
+    }
+    function getOwnerCredential() {
+      try {
+        var local = JSON.parse(store.get(OWNER_KEY) || 'null');
+        if (local && local.salt && local.hash) return local;
+      } catch (e) { /* segue para a embutida */ }
+      return appConfig.dono || null;
+    }
+    function setOwnerCredential(credential) {
+      store.set(OWNER_KEY, JSON.stringify(credential));
+      appConfig.dono = credential;
+      persistConfig();
+    }
+
+    function codeChecksum(datePart, days, nonce) {
+      var raw = hashString(CODE_SECRET + '|' + datePart + '|' + days + '|' + nonce, 7) +
+        hashString(nonce + '|' + days + '|' + datePart + '|' + CODE_SECRET, 13);
+      var n = parseInt(raw.slice(0, 12), 16);
+      var text = n.toString(36).toUpperCase();
+      while (text.length < 6) text = '0' + text;
+      return text.slice(-6);
+    }
+    function randomNonce() {
+      var alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      var out = '';
+      for (var i = 0; i < 4; i++) {
+        out += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+      }
+      return out;
+    }
+    function generateActivationCode(days) {
+      var expiry = new Date(Date.now() + days * DAY_MS);
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      var datePart = expiry.getFullYear() + pad(expiry.getMonth() + 1) + pad(expiry.getDate());
+      var nonce = randomNonce();
+      return {
+        code: 'IA-' + datePart + '-' + days + '-' + nonce + '-' + codeChecksum(datePart, days, nonce),
+        expiryMs: expiry.getTime()
+      };
+    }
+    function parseActivationCode(raw) {
+      var text = String(raw || '').toUpperCase().replace(/\s+/g, '');
+      var m = text.match(/^IA-(\d{8})-(\d{1,4})-([A-Z0-9]{4})-([A-Z0-9]{6})$/);
+      if (!m) {
+        return { ok: false, error: 'Código inválido. Confira se copiou o código inteiro, do jeito que o dono enviou (começa com IA-).' };
+      }
+      var datePart = m[1];
+      var days = Number(m[2]);
+      var nonce = m[3];
+      var check = m[4];
+      var year = Number(datePart.slice(0, 4));
+      var month = Number(datePart.slice(4, 6));
+      var day = Number(datePart.slice(6, 8));
+      var expiryDate = new Date(year, month - 1, day, 23, 59, 59);
+      if (!days || days < 1 || days > 3650 ||
+          expiryDate.getFullYear() !== year || expiryDate.getMonth() !== month - 1 ||
+          expiryDate.getDate() !== day) {
+        return { ok: false, error: 'Código inválido. Confira se copiou o código inteiro, do jeito que o dono enviou.' };
+      }
+      if (codeChecksum(datePart, days, nonce) !== check) {
+        return { ok: false, error: 'Código inválido: a verificação não bateu. Confira cada letra e número, ou peça um código novo ao dono.' };
+      }
+      return { ok: true, code: text, days: days, expiryMs: expiryDate.getTime() };
+    }
+    function loadUsedCodes() {
+      try {
+        var parsed = JSON.parse(store.get(USED_CODES_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+    function activateCode(raw) {
+      var parsed = parseActivationCode(raw);
+      if (!parsed.ok) return parsed;
+      var used = loadUsedCodes();
+      var fingerprint = hashString(parsed.code, 29);
+      if (used.indexOf(fingerprint) !== -1) {
+        return { ok: false, error: 'Este código já foi ativado neste aparelho. Para renovar, pague novamente e peça um código novo ao dono.' };
+      }
+      if (parsed.expiryMs < Date.now()) {
+        return { ok: false, error: 'Este código expirou em ' + fmtDate(parsed.expiryMs) + '. Peça um código novo ao dono.' };
+      }
+      /* Renovação soma: parte do maior entre hoje e o vencimento atual da
+         assinatura, e nunca fica aquém do vencimento gravado no código. */
+      var base = isSubscriptionActive() ? subscriptionEnd : Date.now();
+      subscriptionEnd = Math.max(base + parsed.days * DAY_MS, parsed.expiryMs);
+      store.set(SUBSCRIPTION_KEY, String(subscriptionEnd));
+      used.push(fingerprint);
+      store.set(USED_CODES_KEY, JSON.stringify(used.slice(-200)));
+      refreshPlanUI();
+      return { ok: true, days: parsed.days, untilMs: subscriptionEnd };
+    }
+
+    /* Cópia da IA com a configuração embutida, pronta para o GitHub Pages. */
+    function buildConfiguredHtml(cfg) {
+      var json = JSON.stringify(sanitizeConfig(cfg)).replace(/</g, '\\u003c');
+      var assignment = '/*CONFIG_INICIO*/window.IA_CONFIG_EMBUTIDA = ' + json + ';/*CONFIG_FIM*/';
+      if (/\/\*CONFIG_INICIO\*\/[\s\S]*?\/\*CONFIG_FIM\*\//.test(SELF_HTML)) {
+        return SELF_HTML.replace(/\/\*CONFIG_INICIO\*\/[\s\S]*?\/\*CONFIG_FIM\*\//, function () {
+          return assignment;
+        });
+      }
+      return SELF_HTML.replace('</body>', '<script>' + assignment + '<\/script></body>');
+    }
+    function copyText(text, successMessage) {
+      function done() { toast(successMessage); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+      } else {
+        fallbackCopy(text);
+        done();
+      }
+    }
+
+    /* ---- Modais de assinatura e do dono ---- */
+    function openModal(backdropId, focusId) {
+      var backdrop = $(backdropId);
+      backdrop.classList.add('open');
+      backdrop.setAttribute('aria-hidden', 'false');
+      if (focusId && $(focusId)) $(focusId).focus();
+    }
+    function closeModal(backdropId) {
+      var backdrop = $(backdropId);
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+    }
+    function openSubscription() {
+      refreshPlanUI();
+      $('activationMsg').textContent = '';
+      $('activationMsg').className = 'form-msg';
+      $('subDoneBtn').hidden = true;
+      openModal('subBackdrop', 'closeSubBtn');
+    }
+    function showOwnerAuth() {
+      var credential = getOwnerCredential();
+      $('ownerPanel').hidden = true;
+      $('ownerAuth').hidden = false;
+      $('ownerCreateForm').hidden = !!credential;
+      $('ownerLoginForm').hidden = !credential;
+      $('ownerAuthText').textContent = credential
+        ? 'Digite sua senha do dono para configurar a cobrança e gerar códigos de ativação.'
+        : 'Primeiro acesso: crie uma senha para proteger esta área neste navegador. É aqui que você preenche a chave Pix e o contato depois, sem editar código.';
+      openModal('ownerBackdrop', credential ? 'ownerPass' : 'newOwnerPass');
+    }
+    function showOwnerPanel() {
+      $('ownerAuth').hidden = true;
+      $('ownerPanel').hidden = false;
+      $('cfgPix').value = appConfig.pix;
+      $('cfgContact').value = appConfig.contato;
+      $('cfgPrice').value = String(appConfig.preco).replace('.', ',');
+      refreshPlanUI();
+      openModal('ownerBackdrop', 'cfgPix');
+    }
+    function openOwner() {
+      if (ownerUnlocked) showOwnerPanel();
+      else showOwnerAuth();
+    }
+    function readConfigForm() {
+      var priceText = $('cfgPrice').value.trim().replace(/\./g, '').replace(',', '.');
+      if ($('cfgPrice').value.trim().indexOf(',') === -1) priceText = $('cfgPrice').value.trim();
+      var price = Number(priceText);
+      if (!isFinite(price) || price <= 0 || price > 100000) return null;
+      return sanitizeConfig({
+        pix: $('cfgPix').value,
+        contato: $('cfgContact').value,
+        preco: price,
+        dono: getOwnerCredential()
+      });
+    }
+    function setFormMsg(id, text, kind) {
+      var el = $(id);
+      el.textContent = text;
+      el.className = 'form-msg' + (kind ? ' ' + kind : '');
+    }
+    function initBilling() {
+      refreshPlanUI();
+      $('subscribeBtn').addEventListener('click', openSubscription);
+      $('ownerBtn').addEventListener('click', openOwner);
+      $('closeSubBtn').addEventListener('click', function () { closeModal('subBackdrop'); });
+      $('subDoneBtn').addEventListener('click', function () { closeModal('subBackdrop'); $('input').focus(); });
+      $('closeOwnerBtn').addEventListener('click', function () { closeModal('ownerBackdrop'); });
+      ['subBackdrop', 'ownerBackdrop'].forEach(function (id) {
+        $(id).addEventListener('click', function (ev) {
+          if (ev.target === $(id)) closeModal(id);
+        });
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          closeModal('subBackdrop');
+          closeModal('ownerBackdrop');
+        }
+      });
+      $('copyPixBtn').addEventListener('click', function () {
+        if (appConfig.pix) copyText(appConfig.pix, 'Chave Pix copiada.');
+      });
+      $('copyContactBtn').addEventListener('click', function () {
+        if (appConfig.contato) copyText(appConfig.contato, 'Contato copiado.');
+      });
+      $('activationForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var result = activateCode($('activationInput').value);
+        if (!result.ok) {
+          setFormMsg('activationMsg', result.error, 'error');
+          $('activationInput').focus();
+          $('activationInput').select();
+          return;
+        }
+        $('activationInput').value = '';
+        setFormMsg('activationMsg',
+          'Assinatura ativada! Foram liberados ' + result.days + ' ' + dayWord(result.days) +
+          ' — válida até ' + fmtDate(result.untilMs) + ' neste aparelho. Obrigado!',
+          'success');
+        $('subDoneBtn').hidden = false;
+        $('subDoneBtn').focus();
+        toast('Assinatura ativa até ' + fmtDate(result.untilMs) + '.');
+      });
+
+      $('ownerCreateForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var password = $('newOwnerPass').value;
+        if (password.length < 8) {
+          setFormMsg('ownerCreateMsg', 'Crie uma senha com pelo menos 8 caracteres — quanto mais longa, melhor.', 'error');
+          return;
+        }
+        if (password !== $('confirmOwnerPass').value) {
+          setFormMsg('ownerCreateMsg', 'As duas senhas não são iguais. Confira e tente de novo.', 'error');
+          return;
+        }
+        makeOwnerCredential(password).then(function (credential) {
+          setOwnerCredential(credential);
+          $('newOwnerPass').value = '';
+          $('confirmOwnerPass').value = '';
+          ownerUnlocked = true;
+          toast('Senha do dono criada neste navegador.');
+          showOwnerPanel();
+        });
+      });
+      $('ownerLoginForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var credential = getOwnerCredential();
+        verifyOwnerPassword($('ownerPass').value, credential).then(function (ok) {
+          if (!ok) {
+            setFormMsg('ownerLoginMsg', 'Senha incorreta. Confira e tente de novo.', 'error');
+            $('ownerPass').select();
+            return;
+          }
+          $('ownerPass').value = '';
+          setFormMsg('ownerLoginMsg', '', '');
+          ownerUnlocked = true;
+          showOwnerPanel();
+        });
+      });
+      $('lockOwnerBtn').addEventListener('click', function () {
+        ownerUnlocked = false;
+        closeModal('ownerBackdrop');
+        toast('Área do dono bloqueada.');
+      });
+      $('configForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var cfg = readConfigForm();
+        if (!cfg) {
+          setFormMsg('configMsg', 'Preço mensal inválido. Use um valor maior que zero, por exemplo 20 ou 20,00.', 'error');
+          $('cfgPrice').focus();
+          return;
+        }
+        appConfig = cfg;
+        persistConfig();
+        refreshPlanUI();
+        setFormMsg('configMsg',
+          'Configuração salva neste navegador e já refletida na tela de assinatura. ' +
+          'Para os assinantes verem, baixe a IA configurada abaixo e publique no GitHub.',
+          'success');
+        toast('Configuração da assinatura salva.');
+      });
+      $('generateCodeBtn').addEventListener('click', function () {
+        var days = Math.floor(Number($('genDays').value));
+        if (!isFinite(days) || days < 1 || days > 3650) {
+          setFormMsg('generatedInfo', 'Quantidade de dias inválida. Use um número entre 1 e 3650 (o padrão da mensalidade é 30).', 'error');
+          $('genDays').focus();
+          return;
+        }
+        var generated = generateActivationCode(days);
+        $('generatedCode').value = generated.code;
+        $('copyCodeBtn').disabled = false;
+        setFormMsg('generatedInfo',
+          'Código gerado: libera ' + days + ' ' + dayWord(days) + ' a partir da ativação ' +
+          '(vencimento gravado no código: ' + fmtDate(generated.expiryMs) + '). ' +
+          'Envie para o assinante depois de confirmar o Pix.',
+          'success');
+        $('generatedCode').select();
+      });
+      $('copyCodeBtn').addEventListener('click', function () {
+        if ($('generatedCode').value) copyText($('generatedCode').value, 'Código de ativação copiado.');
+      });
+      $('downloadConfiguredBtn').addEventListener('click', function () {
+        var cfg = readConfigForm();
+        if (!cfg) {
+          setFormMsg('configMsg', 'Preço mensal inválido. Corrija o preço antes de baixar a IA configurada.', 'error');
+          $('cfgPrice').focus();
+          return;
+        }
+        appConfig = cfg;
+        persistConfig();
+        refreshPlanUI();
+        downloadBlob(new Blob([buildConfiguredHtml(appConfig)], { type: 'text/html;charset=utf-8' }), 'index.html');
+        toast('Baixando index.html configurado para o GitHub.');
+      });
+    }
+    function blockedChips() {
+      var chips = [
+        { label: 'Assinar agora', kind: 'subscribe' },
+        { label: 'Meus projetos salvos', kind: 'history' }
+      ];
+      if (state.files && state.files.length) {
+        chips.push({ label: 'Baixar projeto (.zip)', kind: 'zip' });
+      }
+      return chips;
+    }
+    function accessGateResult(text) {
+      if (hasAccess()) return null;
+      var t = norm(text);
+      var allowed =
+        /(baixar|baixa|download).*(esta ia|offline|voce)/.test(t) ||
+        /(baixar|baixa|download).*(zip|projeto)/.test(t) ||
+        /^(oi|ola|bom dia|boa tarde|boa noite|e ai|hey)[!. ]*$/.test(t) ||
+        /^(obrigado|obrigada|valeu|perfeito|otimo|legal)[!. ]*$/.test(t) ||
+        ((/(ajuda|como funciona|o que voce faz|o que vc faz)/.test(t)) && t.split(/\s+/).length <= 8);
+      if (allowed) return null;
+      if (/(assinar|assinatura|chave pix|codigo de ativacao|ativar)/.test(t)) {
+        return {
+          reply: 'A assinatura custa **' + fmtMoney(appConfig.preco) + '/mês**, via Pix manual: ' +
+            'pague pela chave Pix, envie o comprovante ao contato indicado e ative com o código que você receber. ' +
+            'Abri a tela de assinatura para você.',
+          chips: blockedChips(),
+          openSubscription: true
+        };
+      }
+      var reason = subscriptionEnd
+        ? 'Sua assinatura venceu em ' + fmtDate(subscriptionEnd) + '.'
+        : 'Seu teste grátis de 2 meses terminou em ' + fmtDate(trialEndMs()) + '.';
+      return {
+        reply: reason + ' Para voltar a gerar novos aplicativos, assine por **' +
+          fmtMoney(appConfig.preco) + '/mês** via Pix e ative com o código recebido.\n\n' +
+          'Seus projetos já salvos continuam seus: abra, copie e baixe tudo em “Meus projetos”, sem precisar assinar.',
+        chips: blockedChips(),
+        openSubscription: true
+      };
+    }
+
+    /* ================= Catálogo ================= */
+    var LANGS = {
+      html:       { label: 'HTML / CSS / JavaScript', short: 'HTML/JS' },
+      python:     { label: 'Python', short: 'Python' },
+      java:       { label: 'Java', short: 'Java' },
+      kotlin:     { label: 'Kotlin', short: 'Kotlin' },
+      csharp:     { label: 'C#', short: 'C#' },
+      php:        { label: 'PHP', short: 'PHP' },
+      typescript: { label: 'TypeScript', short: 'TypeScript' }
+    };
+    var FEATURE_LABELS = {
+      busca: 'busca e filtro',
+      graficos: 'gráficos / relatório',
+      csv: 'exportar CSV (planilha)',
+      login: 'login local',
+      escuro: 'modo escuro'
+    };
+
+    function F(key, label, type, options) {
+      return { key: key, label: label, type: type || 'text', options: options || [] };
+    }
+    var TYPES = {
+      tarefas: {
+        label: 'lista de tarefas', entity: 'Tarefa', plural: 'Tarefas', suggested: 'Minhas Tarefas',
+        keys: ['tarefa', 'tarefas', 'afazeres', 'to-do', 'todo', 'lembrete', 'lembretes', 'checklist'],
+        fields: [F('titulo', 'Título'), F('descricao', 'Descrição', 'textarea'),
+          F('prioridade', 'Prioridade', 'select', ['Baixa', 'Média', 'Alta']),
+          F('prazo', 'Prazo', 'date'),
+          F('status', 'Status', 'select', ['Pendente', 'Em andamento', 'Concluída'])]
+      },
+      clientes: {
+        label: 'cadastro de clientes', entity: 'Cliente', plural: 'Clientes', suggested: 'Cadastro de Clientes',
+        keys: ['cliente', 'clientes', 'contato', 'contatos', 'paciente', 'pacientes', 'aluno', 'alunos', 'crm'],
+        fields: [F('nome', 'Nome'), F('email', 'E-mail', 'email'), F('telefone', 'Telefone', 'tel'),
+          F('endereco', 'Endereço'), F('observacoes', 'Observações', 'textarea')]
+      },
+      estoque: {
+        label: 'controle de estoque', entity: 'Produto', plural: 'Produtos', suggested: 'Controle de Estoque',
+        keys: ['estoque', 'produto', 'produtos', 'inventario', 'mercadoria', 'loja', 'almoxarifado'],
+        fields: [F('nome', 'Nome do produto'), F('codigo', 'Código / SKU'),
+          F('categoria', 'Categoria'), F('quantidade', 'Quantidade', 'number'),
+          F('preco', 'Preço (R$)', 'number'), F('fornecedor', 'Fornecedor')]
+      },
+      vendas: {
+        label: 'vendas / PDV', entity: 'Venda', plural: 'Vendas', suggested: 'Registro de Vendas',
+        keys: ['venda', 'vendas', 'pdv', 'caixa', 'pedido', 'pedidos', 'encomenda', 'encomendas'],
+        fields: [F('produto', 'Produto'), F('cliente', 'Cliente'),
+          F('quantidade', 'Quantidade', 'number'), F('valor', 'Valor total (R$)', 'number'),
+          F('data', 'Data', 'date'),
+          F('pagamento', 'Pagamento', 'select', ['Pix', 'Cartão', 'Dinheiro', 'Boleto'])]
+      },
+      agenda: {
+        label: 'agenda de compromissos', entity: 'Compromisso', plural: 'Compromissos', suggested: 'Minha Agenda',
+        keys: ['agenda', 'compromisso', 'compromissos', 'consulta', 'consultas', 'reuniao', 'reunioes', 'horario', 'agendamento'],
+        fields: [F('titulo', 'Título'), F('data', 'Data', 'date'), F('hora', 'Hora', 'time'),
+          F('local', 'Local'), F('descricao', 'Descrição', 'textarea')]
+      },
+      financeiro: {
+        label: 'controle financeiro', entity: 'Lançamento', plural: 'Lançamentos', suggested: 'Meu Financeiro',
+        keys: ['financeiro', 'financa', 'financas', 'gasto', 'gastos', 'despesa', 'despesas', 'receita', 'orcamento', 'contas'],
+        fields: [F('descricao', 'Descrição'),
+          F('tipo', 'Tipo', 'select', ['Receita', 'Despesa']),
+          F('valor', 'Valor (R$)', 'number'), F('data', 'Data', 'date'), F('categoria', 'Categoria')]
+      },
+      notas: {
+        label: 'bloco de notas', entity: 'Nota', plural: 'Notas', suggested: 'Minhas Notas',
+        keys: ['nota', 'notas', 'anotacao', 'anotacoes', 'diario', 'caderno'],
+        fields: [F('titulo', 'Título'), F('conteudo', 'Conteúdo', 'textarea'),
+          F('categoria', 'Categoria'), F('data', 'Data', 'date')]
+      },
+      quiz: {
+        label: 'quiz de perguntas', entity: 'Pergunta', plural: 'Perguntas', suggested: 'Meu Quiz',
+        keys: ['quiz', 'pergunta', 'perguntas', 'questionario', 'prova', 'simulado'],
+        fields: [F('pergunta', 'Pergunta', 'textarea'), F('alternativa_a', 'Alternativa A'),
+          F('alternativa_b', 'Alternativa B'), F('alternativa_c', 'Alternativa C'),
+          F('alternativa_d', 'Alternativa D'),
+          F('correta', 'Resposta correta', 'select', ['A', 'B', 'C', 'D']),
+          F('categoria', 'Categoria')]
+      },
+      generico: {
+        label: 'cadastro genérico (CRUD)', entity: 'Registro', plural: 'Registros', suggested: 'Meu Aplicativo',
+        keys: [],
+        fields: [F('nome', 'Nome'), F('descricao', 'Descrição', 'textarea'),
+          F('categoria', 'Categoria'), F('data', 'Data', 'date')]
+      }
+    };
+
+    var EXTRA_FIELDS = [
+      { keys: ['email', 'e-mail'], field: F('email', 'E-mail', 'email') },
+      { keys: ['telefone', 'celular', 'whatsapp'], field: F('telefone', 'Telefone', 'tel') },
+      { keys: ['endereco'], field: F('endereco', 'Endereço') },
+      { keys: ['preco', 'valor'], field: F('preco', 'Preço (R$)', 'number') },
+      { keys: ['quantidade', 'qtd'], field: F('quantidade', 'Quantidade', 'number') },
+      { keys: ['categoria'], field: F('categoria', 'Categoria') },
+      { keys: ['observacao', 'observacoes'], field: F('observacoes', 'Observações', 'textarea') },
+      { keys: ['cidade'], field: F('cidade', 'Cidade') },
+      { keys: ['cpf'], field: F('cpf', 'CPF') },
+      { keys: ['idade'], field: F('idade', 'Idade', 'number') },
+      { keys: ['fornecedor'], field: F('fornecedor', 'Fornecedor') },
+      { keys: ['responsavel'], field: F('responsavel', 'Responsável') }
+    ];
+
+    /* ================= Interpretação do pedido ================= */
+    function detectLanguage(text) {
+      var t = ' ' + norm(text) + ' ';
+      if (/\btypescript\b|\bts\b/.test(t)) return 'typescript';
+      if (/\bpython\b/.test(t)) return 'python';
+      if (/\bkotlin\b/.test(t)) return 'kotlin';
+      if (/c#|\bcsharp\b|\bc sharp\b|\bdotnet\b|\b\.net\b/.test(t)) return 'csharp';
+      if (/\bphp\b/.test(t)) return 'php';
+      if (/\bjavascript\b|\bhtml\b|\bcss\b|\bweb\b|\bnavegador\b/.test(t)) return 'html';
+      if (/\bjava\b/.test(t)) return 'java';
+      return '';
+    }
+    function detectType(text) {
+      var t = norm(text);
+      var order = ['estoque', 'vendas', 'financeiro', 'agenda', 'quiz', 'tarefas', 'clientes', 'notas'];
+      for (var i = 0; i < order.length; i++) {
+        if (has(t, TYPES[order[i]].keys)) return order[i];
+      }
+      return 'generico';
+    }
+    function detectFeatures(text) {
+      var t = norm(text);
+      var found = [];
+      if (has(t, ['busca', 'buscar', 'pesquisa', 'pesquisar', 'filtro', 'filtrar'])) found.push('busca');
+      if (has(t, ['grafico', 'graficos', 'relatorio', 'relatorios', 'dashboard', 'estatistica', 'estatisticas', 'resumo'])) found.push('graficos');
+      if (has(t, ['csv', 'excel', 'planilha', 'exportar', 'exportacao'])) found.push('csv');
+      if (has(t, ['login', 'senha', 'autenticacao', 'entrar com usuario'])) found.push('login');
+      if (has(t, ['modo escuro', 'tema escuro', 'dark', 'tema claro'])) found.push('escuro');
+      return found;
+    }
+    function extractName(text, typeKey) {
+      var m = text.match(/(?:chamado|nomeado|nome|t[ií]tulo)\s*(?:de|:)?\s*["“]([^"”]{2,60})["”]/i);
+      if (m) return m[1].trim();
+      m = text.match(/(?:chamado|nomeado)\s+(?:de\s+)?([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 ]{1,50})/i);
+      if (m) {
+        var candidate = m[1].replace(/\s+(com|para|que|em|no|na)\b.*$/i, '').trim();
+        if (candidate.length >= 2) return candidate;
+      }
+      var t = norm(text);
+      if (typeKey === 'estoque' && has(t, ['loja'])) return 'Estoque da Loja';
+      if (typeKey === 'clientes' && has(t, ['clinica'])) return 'Clientes da Clínica';
+      if (typeKey === 'vendas' && has(t, ['loja'])) return 'Vendas da Loja';
+      return TYPES[typeKey].suggested;
+    }
+    function buildSpec(text, preferredLang) {
+      var typeKey = detectType(text);
+      var base = TYPES[typeKey];
+      var fields = base.fields.map(function (f) {
+        return { key: f.key, label: f.label, type: f.type, options: f.options.slice() };
+      });
+      var t = norm(text);
+      EXTRA_FIELDS.forEach(function (extra) {
+        var already = fields.some(function (f) { return f.key === extra.field.key; });
+        if (!already && has(t, extra.keys)) {
+          fields.push({ key: extra.field.key, label: extra.field.label, type: extra.field.type, options: [] });
+        }
+      });
+      var features = detectFeatures(text);
+      if (features.indexOf('busca') === -1) features.unshift('busca');
+      return {
+        type: typeKey,
+        appName: extractName(text, typeKey),
+        entity: base.entity,
+        plural: base.plural,
+        typeLabel: base.label,
+        fields: fields,
+        features: features,
+        language: detectLanguage(text) || preferredLang || '',
+        description: text
+      };
+    }
+    function featureListText(spec) {
+      return spec.features.map(function (f) { return FEATURE_LABELS[f]; }).join(', ');
+    }
+    function summarize(spec) {
+      var fieldNames = spec.fields.map(function (f) { return f.label; }).join(', ');
+      var lines = [
+        'Entendi assim:',
+        '• **' + spec.appName + '** — um app de ' + spec.typeLabel + '.',
+        '• Cadastro de **' + spec.plural.toLowerCase() + '** com os campos: ' + fieldNames + '.',
+        '• Recursos: cadastrar, editar, excluir e ' + featureListText(spec) + '.',
+        '• Os dados ficam salvos **no próprio aparelho** (arquivo/banco local), sem nuvem.'
+      ];
+      return lines.join('\n');
+    }
+    function groupField(spec) {
+      for (var i = 0; i < spec.fields.length; i++) {
+        if (spec.fields[i].type === 'select') return spec.fields[i];
+      }
+      for (var j = 0; j < spec.fields.length; j++) {
+        if (spec.fields[j].key === 'categoria') return spec.fields[j];
+      }
+      return spec.fields[0];
+    }
+    function runHint(lang) {
+      switch (lang) {
+        case 'html': return 'É só abrir o `index.html` no navegador — funciona offline, sem instalar nada.';
+        case 'python': return 'Rode `python3 app.py` e abra `http://localhost:8000` no navegador. Usa só a biblioteca padrão do Python (sem pip) e um SQLite local.';
+        case 'java': return 'Compile com `javac Main.java` e rode `java Main`. Os dados ficam no arquivo `dados.txt`, ao lado do programa.';
+        case 'kotlin': return 'Compile com `kotlinc Main.kt -include-runtime -d app.jar` e rode `java -jar app.jar`. Os dados ficam em `dados.txt`.';
+        case 'csharp': return 'Rode `dotnet run` na pasta do projeto. Os dados ficam em `dados.txt`, ao lado do programa.';
+        case 'php': return 'Rode `php -S localhost:8000` na pasta e abra `http://localhost:8000`. Usa SQLite local via PDO — nada externo.';
+        case 'typescript': return 'Compile com `tsc -p tsconfig.json` e abra o `index.html`. Os dados ficam no navegador (localStorage).';
+        default: return '';
+      }
+    }
+    function readmeFor(spec, fileNotes) {
+      var fieldLines = spec.fields.map(function (f) {
+        var extra = f.options.length ? ' — opções: ' + f.options.join(', ') : '';
+        return '- **' + f.label + '** (`' + f.key + '`, ' + f.type + ')' + extra;
+      }).join('\n');
+      var featureLines = spec.features.map(function (f) {
+        return '- ' + FEATURE_LABELS[f];
+      }).join('\n');
+      var loginNote = spec.features.indexOf('login') !== -1
+        ? '\n> Login local inicial: usuário `admin`, senha `admin123`. Troque no código antes de usar de verdade.\n'
+        : '';
+      var consoleNote = (['java', 'kotlin', 'csharp'].indexOf(spec.language) !== -1 &&
+          spec.features.indexOf('escuro') !== -1)
+        ? '\n> Observação: “modo escuro” não se aplica a programa de console — use o tema escuro do seu terminal.\n'
+        : '';
+      return '# ' + spec.appName + '\n\n' +
+        'Aplicativo de ' + spec.typeLabel + ' gerado localmente pela IA Criadora de Aplicativos.\n' +
+        'Não depende de Google, nuvem, banco de dados externo nem hospedagem: ' +
+        'os dados ficam salvos no próprio aparelho.\n\n' +
+        '## Como rodar\n\n' + runHint(spec.language).replace(/`/g, '`') + '\n' + loginNote + consoleNote + '\n' +
+        '## O que ele faz\n\n' +
+        '- Cadastrar, editar e excluir ' + spec.plural.toLowerCase() + '\n' + featureLines + '\n\n' +
+        '## Campos de ' + spec.entity.toLowerCase() + '\n\n' + fieldLines + '\n\n' +
+        '## Arquivos\n\n' + fileNotes + '\n';
+    }
+
+    /* ================= Geradores de projeto ================= */
+    function fieldsJson(spec) { return JSON.stringify(spec.fields, null, 2); }
+    function featuresJson(spec) {
+      var obj = {};
+      ['busca', 'graficos', 'csv', 'login', 'escuro'].forEach(function (f) {
+        obj[f] = spec.features.indexOf(f) !== -1;
+      });
+      return JSON.stringify(obj);
+    }
+    function sqlColumns(spec) {
+      return spec.fields.map(function (f) {
+        var type = f.type === 'number' ? 'REAL' : 'TEXT';
+        return '  ' + f.key + ' ' + type;
+      }).join(',\n');
+    }
+    function schemaSql(spec) {
+      return '-- Estrutura local (SQLite) de ' + spec.appName + '\n' +
+        'CREATE TABLE IF NOT EXISTS registros (\n' +
+        '  id INTEGER PRIMARY KEY AUTOINCREMENT,\n' + sqlColumns(spec) + '\n);\n';
+    }
+
+    /* ---- HTML / CSS / JavaScript (app único offline) ---- */
+    function genHtml(spec) {
+      var gf = groupField(spec);
+      var code = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(spec.appName)}</title>
+<style>
+  :root { color-scheme: light; --bg:#eef2f6; --card:#fff; --ink:#17263c; --soft:#54677f; --line:#d3dde8; --accent:#0b6e63; }
+  body.dark { color-scheme: dark; --bg:#0c1524; --card:#142136; --ink:#e6eef8; --soft:#a7b8cf; --line:#26385a; --accent:#2dd4bf; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:16px 20px; }
+  header h1 { margin:0; font-size:1.35rem; flex:1; }
+  main { max-width:980px; margin:0 auto; padding:0 16px 40px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  label { display:flex; flex-direction:column; gap:5px; font-weight:600; font-size:.9rem; }
+  input, select, textarea { padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font:inherit; min-height:44px; }
+  button { min-height:44px; padding:10px 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-weight:600; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  body.dark button.primary { color:#06231f; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  .toolbar input { flex:1; min-width:200px; }
+  .item { border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin-top:10px; }
+  .item h3 { margin:0 0 6px; font-size:1rem; }
+  .item p { margin:2px 0; color:var(--soft); font-size:.92rem; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; }
+  .stat { flex:1; min-width:140px; text-align:center; }
+  .stat strong { display:block; font-size:1.7rem; }
+  .login { max-width:380px; margin:12vh auto; }
+  canvas { width:100%; height:220px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+var APP_NAME = ${JSON.stringify(spec.appName)};
+var ENTITY = ${JSON.stringify(spec.entity)};
+var PLURAL = ${JSON.stringify(spec.plural)};
+var FIELDS = ${fieldsJson(spec)};
+var FEATURES = ${featuresJson(spec)};
+var GROUP_KEY = ${JSON.stringify(gf.key)};
+var STORAGE_KEY = ${JSON.stringify(slugify(spec.appName) + ':registros')};
+/* Login local (troque antes de usar de verdade): */
+var LOGIN_USER = 'admin';
+var LOGIN_PASS = 'admin123';
+
+var records = load();
+var editingId = null;
+var query = '';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fieldLabel(key) {
+  for (var i = 0; i < FIELDS.length; i++) if (FIELDS[i].key === key) return FIELDS[i].label;
+  return key;
+}
+
+function renderLogin() {
+  document.getElementById('app').innerHTML =
+    '<main><form class="card login" id="loginForm"><h1>' + esc(APP_NAME) + '</h1>' +
+    '<p>Entre com o usuário local deste aparelho.</p><div class="grid">' +
+    '<label>Usuário<input name="user" autocomplete="username" required></label>' +
+    '<label>Senha<input name="pass" type="password" autocomplete="current-password" required></label>' +
+    '</div><div class="row"><button class="primary" type="submit">Entrar</button></div>' +
+    '<p id="loginError" role="alert"></p></form></main>';
+  document.getElementById('loginForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var data = new FormData(ev.target);
+    if (data.get('user') === LOGIN_USER && data.get('pass') === LOGIN_PASS) {
+      sessionStorage.setItem(STORAGE_KEY + ':logado', '1');
+      render();
+    } else {
+      document.getElementById('loginError').textContent = 'Usuário ou senha incorretos.';
+    }
+  });
+}
+
+function inputHtml(field, value) {
+  var v = esc(value == null ? '' : value);
+  if (field.type === 'textarea') {
+    return '<label>' + esc(field.label) + '<textarea name="' + field.key + '" rows="3">' + v + '</textarea></label>';
+  }
+  if (field.type === 'select') {
+    var opts = field.options.map(function (o) {
+      return '<option' + (o === value ? ' selected' : '') + '>' + esc(o) + '</option>';
+    }).join('');
+    return '<label>' + esc(field.label) + '<select name="' + field.key + '">' + opts + '</select></label>';
+  }
+  var step = field.type === 'number' ? ' step="any"' : '';
+  return '<label>' + esc(field.label) + '<input name="' + field.key + '" type="' + field.type + '"' + step + ' value="' + v + '"></label>';
+}
+
+function visibleRecords() {
+  if (!query) return records;
+  var q = query.toLowerCase();
+  return records.filter(function (r) {
+    return FIELDS.some(function (f) {
+      return String(r[f.key] || '').toLowerCase().indexOf(q) !== -1;
+    });
+  });
+}
+
+function drawChart() {
+  var canvas = document.getElementById('chart');
+  if (!canvas) return;
+  var counts = {};
+  records.forEach(function (r) {
+    var k = String(r[GROUP_KEY] || '(vazio)');
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  var labels = Object.keys(counts);
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width = canvas.offsetWidth * 2;
+  var H = canvas.height = 440;
+  ctx.clearRect(0, 0, W, H);
+  if (!labels.length) {
+    ctx.font = '30px system-ui'; ctx.fillStyle = '#7e93b3';
+    ctx.fillText('Sem dados ainda para o gráfico.', 24, 60);
+    return;
+  }
+  var max = Math.max.apply(null, labels.map(function (l) { return counts[l]; }));
+  var barW = Math.min(150, (W - 60) / labels.length - 24);
+  labels.forEach(function (label, i) {
+    var h = (counts[label] / max) * (H - 130);
+    var x = 40 + i * ((W - 60) / labels.length);
+    ctx.fillStyle = '#0b6e63';
+    ctx.fillRect(x, H - 80 - h, barW, h);
+    ctx.fillStyle = '#7e93b3'; ctx.font = '26px system-ui';
+    ctx.fillText(String(counts[label]), x, H - 95 - h);
+    ctx.fillText(label.slice(0, 14), x, H - 38);
+  });
+}
+
+function exportCsv() {
+  var lines = [FIELDS.map(function (f) { return '"' + f.label + '"'; }).join(';')];
+  records.forEach(function (r) {
+    lines.push(FIELDS.map(function (f) {
+      return '"' + String(r[f.key] == null ? '' : r[f.key]).replace(/"/g, '""') + '"';
+    }).join(';'));
+  });
+  var blob = new Blob(['\\ufeff' + lines.join('\\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'registros.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function render() {
+  if (FEATURES.login && sessionStorage.getItem(STORAGE_KEY + ':logado') !== '1') {
+    renderLogin();
+    return;
+  }
+  var editing = null;
+  records.forEach(function (r) { if (r.id === editingId) editing = r; });
+  var list = visibleRecords();
+  var html = '<header><h1>' + esc(APP_NAME) + '</h1>';
+  if (FEATURES.escuro) html += '<button id="themeBtn" type="button">Modo escuro</button>';
+  if (FEATURES.csv) html += '<button id="csvBtn" type="button">Exportar CSV</button>';
+  if (FEATURES.login) html += '<button id="logoutBtn" type="button">Sair</button>';
+  html += '</header><main>';
+  html += '<section class="stats"><div class="card stat"><strong>' + records.length +
+    '</strong>' + esc(PLURAL) + ' cadastrados</div>' +
+    '<div class="card stat"><strong>' + list.length + '</strong>na lista atual</div></section>';
+  html += '<form class="card" id="form"><h2>' + (editing ? 'Editar ' : 'Novo ') + esc(ENTITY.toLowerCase()) + '</h2><div class="grid">' +
+    FIELDS.map(function (f) { return inputHtml(f, editing ? editing[f.key] : ''); }).join('') +
+    '</div><div class="row"><button class="primary" type="submit">' + (editing ? 'Salvar alterações' : 'Cadastrar') + '</button>';
+  if (editing) html += '<button type="button" id="cancelBtn">Cancelar edição</button>';
+  html += '</div></form>';
+  if (FEATURES.graficos) {
+    html += '<section class="card"><h2>Relatório por ' + esc(fieldLabel(GROUP_KEY).toLowerCase()) +
+      '</h2><canvas id="chart" aria-label="Gráfico de barras"></canvas></section>';
+  }
+  html += '<section class="card"><h2>' + esc(PLURAL) + '</h2>';
+  if (FEATURES.busca) {
+    html += '<div class="row toolbar"><input id="search" type="search" placeholder="Buscar..." value="' + esc(query) + '" aria-label="Buscar"></div>';
+  }
+  if (!list.length) html += '<p>Nenhum registro encontrado. Cadastre o primeiro acima.</p>';
+  list.forEach(function (r) {
+    html += '<article class="item"><h3>' + esc(r[FIELDS[0].key] || '(sem título)') + '</h3>';
+    FIELDS.slice(1).forEach(function (f) {
+      if (r[f.key] !== '' && r[f.key] != null) {
+        html += '<p><strong>' + esc(f.label) + ':</strong> ' + esc(r[f.key]) + '</p>';
+      }
+    });
+    html += '<div class="row"><button type="button" data-edit="' + r.id + '">Editar</button>' +
+      '<button type="button" data-del="' + r.id + '">Excluir</button></div></article>';
+  });
+  html += '</section></main>';
+  document.getElementById('app').innerHTML = html;
+
+  document.getElementById('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var data = new FormData(ev.target);
+    var record = editing || { id: Date.now() };
+    FIELDS.forEach(function (f) { record[f.key] = data.get(f.key); });
+    if (!editing) records.unshift(record);
+    editingId = null;
+    save(); render();
+  });
+  var cancel = document.getElementById('cancelBtn');
+  if (cancel) cancel.addEventListener('click', function () { editingId = null; render(); });
+  var search = document.getElementById('search');
+  if (search) search.addEventListener('input', function () {
+    query = search.value;
+    var pos = search.selectionStart;
+    render();
+    var again = document.getElementById('search');
+    again.focus(); again.setSelectionRange(pos, pos);
+  });
+  var csvBtn = document.getElementById('csvBtn');
+  if (csvBtn) csvBtn.addEventListener('click', exportCsv);
+  var themeBtn = document.getElementById('themeBtn');
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    document.body.classList.toggle('dark');
+    localStorage.setItem(STORAGE_KEY + ':tema', document.body.classList.contains('dark') ? 'dark' : 'light');
+  });
+  var logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) logoutBtn.addEventListener('click', function () {
+    sessionStorage.removeItem(STORAGE_KEY + ':logado');
+    render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function (btn) {
+    btn.addEventListener('click', function () { editingId = Number(btn.dataset.edit); render(); window.scrollTo(0, 0); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (btn) {
+    btn.addEventListener('click', function () {
+      records = records.filter(function (r) { return r.id !== Number(btn.dataset.del); });
+      save(); render();
+    });
+  });
+  drawChart();
+}
+
+if (FEATURES.escuro && localStorage.getItem(STORAGE_KEY + ':tema') === 'dark') {
+  document.body.classList.add('dark');
+}
+render();
+<\/script>
+</body>
+</html>
+`;
+      return [
+        { path: 'index.html', content: code },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `index.html` — o aplicativo inteiro (interface, lógica e dados no navegador)\n- `README.md` — este arquivo') }
+      ];
+    }
+
+    /* ---- Python (somente biblioteca padrão + SQLite local) ---- */
+    function genPython(spec) {
+      var gf = groupField(spec);
+      var pyFeatures = '{' + ['busca', 'graficos', 'csv', 'login', 'escuro'].map(function (f) {
+        return '"' + f + '": ' + (spec.features.indexOf(f) !== -1 ? 'True' : 'False');
+      }).join(', ') + '}';
+      var code = `#!/usr/bin/env python3
+# ${spec.appName} — aplicativo local em Python (somente biblioteca padrão).
+# Rode:  python3 app.py   e abra http://localhost:8000 no navegador.
+# Os dados ficam no arquivo dados.db (SQLite), ao lado deste programa.
+# Nada é enviado para a internet; o servidor escuta só neste computador.
+
+import csv
+import html
+import io
+import secrets
+import sqlite3
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+
+APP_NAME = ${JSON.stringify(spec.appName)}
+ENTITY = ${JSON.stringify(spec.entity)}
+PLURAL = ${JSON.stringify(spec.plural)}
+FIELDS = ${fieldsJson(spec)}
+FEATURES = ${pyFeatures}
+GROUP_KEY = ${JSON.stringify(gf.key)}
+DB_FILE = "dados.db"
+# Login local (troque antes de usar de verdade):
+LOGIN_USER = "admin"
+LOGIN_PASS = "admin123"
+SESSIONS = set()
+
+
+def db():
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
+    cols = ", ".join(
+        f["key"] + (" REAL" if f["type"] == "number" else " TEXT") for f in FIELDS
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS registros "
+        "(id INTEGER PRIMARY KEY AUTOINCREMENT, " + cols + ")"
+    )
+    return conn
+
+
+def esc(value):
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def input_html(field, value=""):
+    name, label, ftype = field["key"], field["label"], field["type"]
+    if ftype == "textarea":
+        return (f'<label>{esc(label)}<textarea name="{name}" rows="3">'
+                f'{esc(value)}</textarea></label>')
+    if ftype == "select":
+        options = "".join(
+            f'<option{" selected" if o == value else ""}>{esc(o)}</option>'
+            for o in field["options"]
+        )
+        return f'<label>{esc(label)}<select name="{name}">{options}</select></label>'
+    step = ' step="any"' if ftype == "number" else ""
+    return (f'<label>{esc(label)}<input name="{name}" type="{ftype}"{step} '
+            f'value="{esc(value)}"></label>')
+
+
+CSS = """
+:root{--bg:#eef2f6;--card:#fff;--ink:#17263c;--soft:#54677f;--line:#d3dde8;--accent:#0b6e63}
+body.dark{--bg:#0c1524;--card:#142136;--ink:#e6eef8;--soft:#a7b8cf;--line:#26385a;--accent:#2dd4bf}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 20px}
+header h1{margin:0;font-size:1.35rem;flex:1}
+main{max-width:980px;margin:0 auto;padding:0 16px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.9rem}
+input,select,textarea{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}
+button,a.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.item{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:10px}
+.item h3{margin:0 0 6px}.item p{margin:2px 0;color:var(--soft);font-size:.92rem}
+.bar-row{display:grid;grid-template-columns:160px 1fr 40px;gap:10px;align-items:center;margin:8px 0}
+.bar{height:22px;background:var(--accent);border-radius:6px;min-width:2px}
+.login{max-width:380px;margin:12vh auto}
+"""
+
+THEME_SCRIPT = """
+<script>
+if (localStorage.getItem('tema') === 'dark') document.body.classList.add('dark');
+function alternarTema() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('tema', document.body.classList.contains('dark') ? 'dark' : 'light');
+}
+<\/script>
+"""
+
+
+def page(body):
+    script = THEME_SCRIPT if FEATURES["escuro"] else ""
+    return ("<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            f"<title>{esc(APP_NAME)}</title><style>{CSS}</style></head>"
+            f"<body>{body}{script}</body></html>").encode("utf-8")
+
+
+def render_home(query="", editing=None):
+    conn = db()
+    rows = conn.execute("SELECT * FROM registros ORDER BY id DESC").fetchall()
+    conn.close()
+    if query:
+        q = query.lower()
+        rows = [r for r in rows
+                if any(q in str(r[f["key"]] or "").lower() for f in FIELDS)]
+
+    parts = [f"<header><h1>{esc(APP_NAME)}</h1>"]
+    if FEATURES["escuro"]:
+        parts.append('<button type="button" onclick="alternarTema()">Modo escuro</button>')
+    if FEATURES["csv"]:
+        parts.append('<a class="btn" href="/export.csv">Exportar CSV</a>')
+    if FEATURES["login"]:
+        parts.append('<a class="btn" href="/logout">Sair</a>')
+    parts.append("</header><main>")
+
+    titulo_form = ("Editar " if editing else "Novo ") + ENTITY.lower()
+    parts.append(f'<form class="card" method="post" action="/save"><h2>{esc(titulo_form)}</h2>')
+    if editing:
+        parts.append(f'<input type="hidden" name="id" value="{editing["id"]}">')
+    parts.append('<div class="grid">')
+    for f in FIELDS:
+        parts.append(input_html(f, editing[f["key"]] if editing else ""))
+    parts.append('</div><div class="row"><button class="primary" type="submit">Salvar</button>')
+    if editing:
+        parts.append('<a class="btn" href="/">Cancelar edição</a>')
+    parts.append("</div></form>")
+
+    if FEATURES["graficos"]:
+        conn = db()
+        stats = conn.execute(
+            f"SELECT {GROUP_KEY} AS rotulo, COUNT(*) AS total FROM registros "
+            f"GROUP BY {GROUP_KEY} ORDER BY total DESC"
+        ).fetchall()
+        conn.close()
+        group_label = next(f["label"] for f in FIELDS if f["key"] == GROUP_KEY)
+        parts.append(f'<section class="card"><h2>Relatório por {esc(group_label.lower())}</h2>')
+        if not stats:
+            parts.append("<p>Sem dados ainda para o gráfico.</p>")
+        maior = max((s["total"] for s in stats), default=1)
+        for s in stats:
+            largura = round(100 * s["total"] / maior)
+            parts.append(
+                f'<div class="bar-row"><span>{esc(s["rotulo"] or "(vazio)")}</span>'
+                f'<div class="bar" style="width:{largura}%"></div>'
+                f'<strong>{s["total"]}</strong></div>'
+            )
+        parts.append("</section>")
+
+    parts.append(f'<section class="card"><h2>{esc(PLURAL)}</h2>')
+    if FEATURES["busca"]:
+        parts.append(
+            '<form method="get" action="/" class="row">'
+            f'<input type="search" name="q" value="{esc(query)}" placeholder="Buscar..." '
+            'aria-label="Buscar" style="flex:1;min-width:200px">'
+            '<button type="submit">Buscar</button></form>'
+        )
+    if not rows:
+        parts.append("<p>Nenhum registro encontrado. Cadastre o primeiro acima.</p>")
+    for r in rows:
+        parts.append(f'<article class="item"><h3>{esc(r[FIELDS[0]["key"]] or "(sem título)")}</h3>')
+        for f in FIELDS[1:]:
+            if r[f["key"]] not in (None, ""):
+                parts.append(f'<p><strong>{esc(f["label"])}:</strong> {esc(r[f["key"]])}</p>')
+        parts.append(
+            f'<div class="row"><a class="btn" href="/?editar={r["id"]}">Editar</a>'
+            f'<form method="post" action="/delete">'
+            f'<input type="hidden" name="id" value="{r["id"]}">'
+            '<button type="submit">Excluir</button></form></div></article>'
+        )
+    parts.append("</section></main>")
+    return page("".join(parts))
+
+
+def render_login(erro=""):
+    aviso = f'<p role="alert">{esc(erro)}</p>' if erro else ""
+    body = (
+        f'<main><form class="card login" method="post" action="/login">'
+        f'<h1>{esc(APP_NAME)}</h1><p>Entre com o usuário local deste computador.</p>'
+        '<div class="grid">'
+        '<label>Usuário<input name="user" autocomplete="username" required></label>'
+        '<label>Senha<input name="pass" type="password" autocomplete="current-password" required></label>'
+        '</div><div class="row"><button class="primary" type="submit">Entrar</button></div>'
+        f'{aviso}</form></main>'
+    )
+    return page(body)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # silencia o log no terminal
+
+    def send_bytes(self, data, content_type="text/html; charset=utf-8", extra=None):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def redirect(self, path="/", extra=None):
+        self.send_response(303)
+        self.send_header("Location", path)
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+
+    def logged_in(self):
+        if not FEATURES["login"]:
+            return True
+        cookie = self.headers.get("Cookie", "")
+        return any(part.strip().startswith("sessao=") and
+                   part.strip()[7:] in SESSIONS for part in cookie.split(";"))
+
+    def form(self):
+        length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(length).decode("utf-8")
+        return {k: v[0] for k, v in parse_qs(raw).items()}
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        params = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+        if parsed.path == "/logout":
+            self.redirect("/", {"Set-Cookie": "sessao=; Max-Age=0; Path=/"})
+            return
+        if not self.logged_in():
+            self.send_bytes(render_login())
+            return
+        if parsed.path == "/export.csv" and FEATURES["csv"]:
+            conn = db()
+            rows = conn.execute("SELECT * FROM registros ORDER BY id").fetchall()
+            conn.close()
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, delimiter=";")
+            writer.writerow([f["label"] for f in FIELDS])
+            for r in rows:
+                writer.writerow([r[f["key"]] for f in FIELDS])
+            data = ("\\ufeff" + buffer.getvalue()).encode("utf-8")
+            self.send_bytes(data, "text/csv; charset=utf-8",
+                            {"Content-Disposition": "attachment; filename=registros.csv"})
+            return
+        editing = None
+        if params.get("editar"):
+            conn = db()
+            editing = conn.execute("SELECT * FROM registros WHERE id = ?",
+                                   (params["editar"],)).fetchone()
+            conn.close()
+        self.send_bytes(render_home(params.get("q", ""), editing))
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        data = self.form()
+        if parsed.path == "/login":
+            if data.get("user") == LOGIN_USER and data.get("pass") == LOGIN_PASS:
+                token = secrets.token_hex(16)
+                SESSIONS.add(token)
+                self.redirect("/", {"Set-Cookie": f"sessao={token}; Path=/; HttpOnly"})
+            else:
+                self.send_bytes(render_login("Usuário ou senha incorretos."))
+            return
+        if not self.logged_in():
+            self.redirect("/")
+            return
+        conn = db()
+        if parsed.path == "/save":
+            values = [data.get(f["key"], "") for f in FIELDS]
+            if data.get("id"):
+                assignments = ", ".join(f["key"] + " = ?" for f in FIELDS)
+                conn.execute(f"UPDATE registros SET {assignments} WHERE id = ?",
+                             values + [data["id"]])
+            else:
+                cols = ", ".join(f["key"] for f in FIELDS)
+                marks = ", ".join("?" for _ in FIELDS)
+                conn.execute(f"INSERT INTO registros ({cols}) VALUES ({marks})", values)
+        elif parsed.path == "/delete":
+            conn.execute("DELETE FROM registros WHERE id = ?", (data.get("id"),))
+        conn.commit()
+        conn.close()
+        self.redirect("/")
+
+
+if __name__ == "__main__":
+    db().close()
+    print(f"{APP_NAME} rodando em http://localhost:8000  (Ctrl+C para parar)")
+    HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+`;
+      return [
+        { path: 'app.py', content: code },
+        { path: 'schema.sql', content: schemaSql(spec) },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `app.py` — o aplicativo inteiro (servidor local + telas + SQLite)\n' +
+          '- `schema.sql` — estrutura da tabela local\n' +
+          '- `dados.db` — criado automaticamente na primeira execução (seus dados)\n' +
+          '- `README.md` — este arquivo') }
+      ];
+    }
+
+    /* ---- PHP (PDO + SQLite local) ---- */
+    function genPhp(spec) {
+      var gf = groupField(spec);
+      var phpFields = spec.fields.map(function (f) {
+        var opts = f.options.map(function (o) { return "'" + o.replace(/'/g, "\\'") + "'"; }).join(', ');
+        return "  ['key' => '" + f.key + "', 'label' => '" + f.label.replace(/'/g, "\\'") +
+          "', 'type' => '" + f.type + "', 'options' => [" + opts + ']]';
+      }).join(',\n');
+      var code = `<?php
+// ${spec.appName} — aplicativo local em PHP com SQLite (PDO).
+// Rode:  php -S localhost:8000   e abra http://localhost:8000
+// Os dados ficam no arquivo dados.sqlite, ao lado deste programa.
+
+session_start();
+
+$APP_NAME = ${JSON.stringify(spec.appName)};
+$ENTITY = ${JSON.stringify(spec.entity)};
+$PLURAL = ${JSON.stringify(spec.plural)};
+$FIELDS = [
+${phpFields}
+];
+$FEATURES = [${featuresJson(spec).replace(/[{}]/g, '').replace(/"([a-z]+)":/g, "'$1' => ")}];
+$GROUP_KEY = '${gf.key}';
+// Login local (troque antes de usar de verdade):
+$LOGIN_USER = 'admin';
+$LOGIN_PASS = 'admin123';
+
+$db = new PDO('sqlite:' . __DIR__ . '/dados.sqlite');
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$cols = [];
+foreach ($FIELDS as $f) {
+    $cols[] = $f['key'] . ($f['type'] === 'number' ? ' REAL' : ' TEXT');
+}
+$db->exec('CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+    . implode(', ', $cols) . ')');
+
+function esc($v) { return htmlspecialchars((string)($v ?? ''), ENT_QUOTES, 'UTF-8'); }
+
+if (isset($_GET['sair'])) {
+    session_destroy();
+    header('Location: index.php');
+    exit;
+}
+if ($FEATURES['login'] && empty($_SESSION['logado'])) {
+    $erro = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (($_POST['user'] ?? '') === $LOGIN_USER && ($_POST['pass'] ?? '') === $LOGIN_PASS) {
+            $_SESSION['logado'] = true;
+            header('Location: index.php');
+            exit;
+        }
+        $erro = 'Usuário ou senha incorretos.';
+    }
+    echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<title>' . esc($APP_NAME) . '</title><link rel="stylesheet" href="style.css"></head><body>'
+        . '<main><form class="card login" method="post"><h1>' . esc($APP_NAME) . '</h1>'
+        . '<p>Entre com o usuário local deste computador.</p><div class="grid">'
+        . '<label>Usuário<input name="user" autocomplete="username" required></label>'
+        . '<label>Senha<input name="pass" type="password" autocomplete="current-password" required></label>'
+        . '</div><div class="row"><button class="primary" type="submit">Entrar</button></div>'
+        . ($erro ? '<p role="alert">' . esc($erro) . '</p>' : '')
+        . '</form></main></body></html>';
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'salvar') {
+    $values = [];
+    foreach ($FIELDS as $f) { $values[] = $_POST[$f['key']] ?? ''; }
+    if (!empty($_POST['id'])) {
+        $sets = implode(', ', array_map(fn($f) => $f['key'] . ' = ?', $FIELDS));
+        $values[] = $_POST['id'];
+        $db->prepare("UPDATE registros SET $sets WHERE id = ?")->execute($values);
+    } else {
+        $names = implode(', ', array_column($FIELDS, 'key'));
+        $marks = implode(', ', array_fill(0, count($FIELDS), '?'));
+        $db->prepare("INSERT INTO registros ($names) VALUES ($marks)")->execute($values);
+    }
+    header('Location: index.php');
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'excluir') {
+    $db->prepare('DELETE FROM registros WHERE id = ?')->execute([$_POST['id']]);
+    header('Location: index.php');
+    exit;
+}
+if ($FEATURES['csv'] && isset($_GET['export'])) {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename=registros.csv');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\\xEF\\xBB\\xBF");
+    fputcsv($out, array_column($FIELDS, 'label'), ';');
+    foreach ($db->query('SELECT * FROM registros ORDER BY id') as $row) {
+        $line = [];
+        foreach ($FIELDS as $f) { $line[] = $row[$f['key']]; }
+        fputcsv($out, $line, ';');
+    }
+    fclose($out);
+    exit;
+}
+
+$editing = null;
+if (!empty($_GET['editar'])) {
+    $stmt = $db->prepare('SELECT * FROM registros WHERE id = ?');
+    $stmt->execute([$_GET['editar']]);
+    $editing = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+$query = trim($_GET['q'] ?? '');
+$rows = $db->query('SELECT * FROM registros ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
+if ($query !== '') {
+    $rows = array_values(array_filter($rows, function ($r) use ($FIELDS, $query) {
+        foreach ($FIELDS as $f) {
+            if (stripos((string)$r[$f['key']], $query) !== false) return true;
+        }
+        return false;
+    }));
+}
+$stats = [];
+if ($FEATURES['graficos']) {
+    $stats = $db->query("SELECT $GROUP_KEY AS rotulo, COUNT(*) AS total FROM registros "
+        . "GROUP BY $GROUP_KEY ORDER BY total DESC")->fetchAll(PDO::FETCH_ASSOC);
+}
+$groupLabel = $GROUP_KEY;
+foreach ($FIELDS as $f) { if ($f['key'] === $GROUP_KEY) $groupLabel = $f['label']; }
+?>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= esc($APP_NAME) ?></title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><?= esc($APP_NAME) ?></h1>
+  <?php if ($FEATURES['escuro']): ?><button type="button" id="themeBtn">Modo escuro</button><?php endif; ?>
+  <?php if ($FEATURES['csv']): ?><a class="btn" href="?export=1">Exportar CSV</a><?php endif; ?>
+  <?php if ($FEATURES['login']): ?><a class="btn" href="?sair=1">Sair</a><?php endif; ?>
+</header>
+<main>
+  <form class="card" method="post">
+    <h2><?= $editing ? 'Editar' : 'Novo' ?> <?= esc(mb_strtolower($ENTITY)) ?></h2>
+    <input type="hidden" name="acao" value="salvar">
+    <?php if ($editing): ?><input type="hidden" name="id" value="<?= esc($editing['id']) ?>"><?php endif; ?>
+    <div class="grid">
+    <?php foreach ($FIELDS as $f): $value = $editing[$f['key']] ?? ''; ?>
+      <label><?= esc($f['label']) ?>
+      <?php if ($f['type'] === 'textarea'): ?>
+        <textarea name="<?= $f['key'] ?>" rows="3"><?= esc($value) ?></textarea>
+      <?php elseif ($f['type'] === 'select'): ?>
+        <select name="<?= $f['key'] ?>">
+          <?php foreach ($f['options'] as $o): ?>
+            <option<?= $o === $value ? ' selected' : '' ?>><?= esc($o) ?></option>
+          <?php endforeach; ?>
+        </select>
+      <?php else: ?>
+        <input name="<?= $f['key'] ?>" type="<?= $f['type'] ?>"<?= $f['type'] === 'number' ? ' step="any"' : '' ?> value="<?= esc($value) ?>">
+      <?php endif; ?>
+      </label>
+    <?php endforeach; ?>
+    </div>
+    <div class="row">
+      <button class="primary" type="submit">Salvar</button>
+      <?php if ($editing): ?><a class="btn" href="index.php">Cancelar edição</a><?php endif; ?>
+    </div>
+  </form>
+
+  <?php if ($FEATURES['graficos']): ?>
+  <section class="card">
+    <h2>Relatório por <?= esc(mb_strtolower($groupLabel)) ?></h2>
+    <?php if (!$stats): ?><p>Sem dados ainda para o gráfico.</p><?php endif; ?>
+    <?php $maior = $stats ? max(array_column($stats, 'total')) : 1; ?>
+    <?php foreach ($stats as $s): ?>
+      <div class="bar-row">
+        <span><?= esc($s['rotulo'] ?: '(vazio)') ?></span>
+        <div class="bar" style="width:<?= round(100 * $s['total'] / $maior) ?>%"></div>
+        <strong><?= esc($s['total']) ?></strong>
+      </div>
+    <?php endforeach; ?>
+  </section>
+  <?php endif; ?>
+
+  <section class="card">
+    <h2><?= esc($PLURAL) ?></h2>
+    <?php if ($FEATURES['busca']): ?>
+    <form method="get" class="row">
+      <input type="search" name="q" value="<?= esc($query) ?>" placeholder="Buscar..." aria-label="Buscar" style="flex:1;min-width:200px">
+      <button type="submit">Buscar</button>
+    </form>
+    <?php endif; ?>
+    <?php if (!$rows): ?><p>Nenhum registro encontrado. Cadastre o primeiro acima.</p><?php endif; ?>
+    <?php foreach ($rows as $r): ?>
+      <article class="item">
+        <h3><?= esc($r[$FIELDS[0]['key']] ?: '(sem título)') ?></h3>
+        <?php foreach (array_slice($FIELDS, 1) as $f): ?>
+          <?php if ($r[$f['key']] !== null && $r[$f['key']] !== ''): ?>
+            <p><strong><?= esc($f['label']) ?>:</strong> <?= esc($r[$f['key']]) ?></p>
+          <?php endif; ?>
+        <?php endforeach; ?>
+        <div class="row">
+          <a class="btn" href="?editar=<?= esc($r['id']) ?>">Editar</a>
+          <form method="post">
+            <input type="hidden" name="acao" value="excluir">
+            <input type="hidden" name="id" value="<?= esc($r['id']) ?>">
+            <button type="submit">Excluir</button>
+          </form>
+        </div>
+      </article>
+    <?php endforeach; ?>
+  </section>
+</main>
+<?php if ($FEATURES['escuro']): ?>
+<script>
+if (localStorage.getItem('tema') === 'dark') document.body.classList.add('dark');
+document.getElementById('themeBtn').addEventListener('click', function () {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('tema', document.body.classList.contains('dark') ? 'dark' : 'light');
+});
+<\/script>
+<?php endif; ?>
+</body>
+</html>
+`;
+      var css = `:root{--bg:#eef2f6;--card:#fff;--ink:#17263c;--soft:#54677f;--line:#d3dde8;--accent:#0b6e63}
+body.dark{--bg:#0c1524;--card:#142136;--ink:#e6eef8;--soft:#a7b8cf;--line:#26385a;--accent:#2dd4bf}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 20px}
+header h1{margin:0;font-size:1.35rem;flex:1}
+main{max-width:980px;margin:0 auto;padding:0 16px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.9rem}
+input,select,textarea{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}
+button,a.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;font:inherit}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.item{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:10px}
+.item h3{margin:0 0 6px}.item p{margin:2px 0;color:var(--soft);font-size:.92rem}
+.bar-row{display:grid;grid-template-columns:160px 1fr 40px;gap:10px;align-items:center;margin:8px 0}
+.bar{height:22px;background:var(--accent);border-radius:6px;min-width:2px}
+.login{max-width:380px;margin:12vh auto}
+`;
+      return [
+        { path: 'index.php', content: code },
+        { path: 'style.css', content: css },
+        { path: 'schema.sql', content: schemaSql(spec) },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `index.php` — telas e lógica (PDO + SQLite local)\n' +
+          '- `style.css` — visual do aplicativo\n' +
+          '- `schema.sql` — estrutura da tabela local\n' +
+          '- `dados.sqlite` — criado automaticamente na primeira execução (seus dados)\n' +
+          '- `README.md` — este arquivo') }
+      ];
+    }
+
+    /* ---- Console: Java / Kotlin / C# (arquivo local, sem dependências) ---- */
+    function consoleFields(spec) {
+      return spec.fields.map(function (f) {
+        return { key: f.key, label: f.label, type: f.type, options: f.options };
+      });
+    }
+    function groupIndex(spec) {
+      var gf = groupField(spec);
+      for (var i = 0; i < spec.fields.length; i++) {
+        if (spec.fields[i].key === gf.key) return i;
+      }
+      return 0;
+    }
+    function hasFeature(spec, f) { return spec.features.indexOf(f) !== -1; }
+
+    function genJava(spec) {
+      var fieldsArr = consoleFields(spec).map(function (f) {
+        return '        {' + JSON.stringify(f.key) + ', ' + JSON.stringify(f.label) + ', ' +
+          JSON.stringify(f.type) + ', ' + JSON.stringify(f.options.join(' | ')) + '}';
+      }).join(',\n');
+      var code = `// ${spec.appName} — aplicativo de console em Java, sem dependências externas.
+// Compile:  javac Main.java
+// Rode:     java Main
+// Os dados ficam no arquivo dados.txt, ao lado do programa.
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+public class Main {
+    static final String APP_NAME = ${JSON.stringify(spec.appName)};
+    static final String ENTITY = ${JSON.stringify(spec.entity)};
+    static final String PLURAL = ${JSON.stringify(spec.plural)};
+    // {chave, rótulo, tipo, opções}
+    static final String[][] FIELDS = {
+${fieldsArr}
+    };
+    static final boolean BUSCA = ${hasFeature(spec, 'busca')};
+    static final boolean GRAFICOS = ${hasFeature(spec, 'graficos')};
+    static final boolean CSV = ${hasFeature(spec, 'csv')};
+    static final boolean LOGIN = ${hasFeature(spec, 'login')};
+    static final int GROUP_INDEX = ${groupIndex(spec)};
+    static final Path DATA_FILE = Paths.get("dados.txt");
+    // Login local (troque antes de usar de verdade):
+    static final String LOGIN_USER = "admin";
+    static final String LOGIN_PASS = "admin123";
+
+    static List<String[]> records = new ArrayList<>();
+    static Scanner in = new Scanner(System.in);
+
+    public static void main(String[] args) throws IOException {
+        load();
+        System.out.println("=== " + APP_NAME + " ===");
+        if (LOGIN && !login()) {
+            System.out.println("Acesso negado.");
+            return;
+        }
+        while (true) {
+            System.out.println();
+            System.out.println("1) Listar " + PLURAL.toLowerCase());
+            System.out.println("2) Cadastrar " + ENTITY.toLowerCase());
+            if (BUSCA) System.out.println("3) Buscar");
+            System.out.println("4) Editar");
+            System.out.println("5) Excluir");
+            if (GRAFICOS) System.out.println("6) Relatório (gráfico de texto)");
+            if (CSV) System.out.println("7) Exportar CSV");
+            System.out.println("0) Sair");
+            System.out.print("Escolha: ");
+            String option = in.nextLine().trim();
+            switch (option) {
+                case "1": list(records); break;
+                case "2": add(); break;
+                case "3": if (BUSCA) search(); break;
+                case "4": edit(); break;
+                case "5": delete(); break;
+                case "6": if (GRAFICOS) chart(); break;
+                case "7": if (CSV) exportCsv(); break;
+                case "0": System.out.println("Até logo!"); return;
+                default: System.out.println("Opção inválida.");
+            }
+        }
+    }
+
+    static boolean login() {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            System.out.print("Usuário: ");
+            String user = in.nextLine().trim();
+            System.out.print("Senha: ");
+            String pass = in.nextLine().trim();
+            if (user.equals(LOGIN_USER) && pass.equals(LOGIN_PASS)) return true;
+            System.out.println("Usuário ou senha incorretos.");
+        }
+        return false;
+    }
+
+    static String ask(String[] field, String current) {
+        String hint = field[3].isEmpty() ? "" : " (" + field[3] + ")";
+        String now = current == null || current.isEmpty() ? "" : " [" + current + "]";
+        while (true) {
+            System.out.print(field[1] + hint + now + ": ");
+            String value = in.nextLine().trim();
+            if (value.isEmpty() && current != null) value = current;
+            if (field[2].equals("number") && !value.isEmpty()) {
+                try {
+                    Double.parseDouble(value.replace(",", "."));
+                } catch (NumberFormatException e) {
+                    System.out.println("Digite um número válido.");
+                    continue;
+                }
+            }
+            return value;
+        }
+    }
+
+    static void add() throws IOException {
+        String[] record = new String[FIELDS.length];
+        for (int i = 0; i < FIELDS.length; i++) record[i] = ask(FIELDS[i], null);
+        records.add(record);
+        save();
+        System.out.println(ENTITY + " cadastrado(a) com sucesso.");
+    }
+
+    static void list(List<String[]> items) {
+        if (items.isEmpty()) {
+            System.out.println("Nenhum registro encontrado.");
+            return;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            System.out.println();
+            System.out.println("#" + (i + 1) + " " + items.get(i)[0]);
+            for (int j = 1; j < FIELDS.length; j++) {
+                if (!items.get(i)[j].isEmpty()) {
+                    System.out.println("   " + FIELDS[j][1] + ": " + items.get(i)[j]);
+                }
+            }
+        }
+    }
+
+    static void search() {
+        System.out.print("Buscar por: ");
+        String query = in.nextLine().trim().toLowerCase();
+        List<String[]> found = new ArrayList<>();
+        for (String[] record : records) {
+            for (String value : record) {
+                if (value.toLowerCase().contains(query)) { found.add(record); break; }
+            }
+        }
+        list(found);
+    }
+
+    static int pickIndex(String action) {
+        list(records);
+        if (records.isEmpty()) return -1;
+        System.out.print("Número do registro para " + action + " (0 cancela): ");
+        try {
+            int n = Integer.parseInt(in.nextLine().trim());
+            if (n >= 1 && n <= records.size()) return n - 1;
+        } catch (NumberFormatException ignored) { }
+        return -1;
+    }
+
+    static void edit() throws IOException {
+        int index = pickIndex("editar");
+        if (index < 0) return;
+        String[] record = records.get(index);
+        for (int i = 0; i < FIELDS.length; i++) record[i] = ask(FIELDS[i], record[i]);
+        save();
+        System.out.println("Registro atualizado.");
+    }
+
+    static void delete() throws IOException {
+        int index = pickIndex("excluir");
+        if (index < 0) return;
+        records.remove(index);
+        save();
+        System.out.println("Registro excluído.");
+    }
+
+    static void chart() {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String[] record : records) {
+            String key = record[GROUP_INDEX].isEmpty() ? "(vazio)" : record[GROUP_INDEX];
+            counts.merge(key, 1, Integer::sum);
+        }
+        System.out.println("Relatório por " + FIELDS[GROUP_INDEX][1].toLowerCase() + ":");
+        if (counts.isEmpty()) System.out.println("Sem dados ainda.");
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            StringBuilder bar = new StringBuilder();
+            for (int i = 0; i < entry.getValue(); i++) bar.append('#');
+            System.out.println(entry.getKey() + " | " + bar + " " + entry.getValue());
+        }
+    }
+
+    static void exportCsv() throws IOException {
+        StringBuilder sb = new StringBuilder("\\uFEFF");
+        for (int i = 0; i < FIELDS.length; i++) {
+            if (i > 0) sb.append(';');
+            sb.append('"').append(FIELDS[i][1]).append('"');
+        }
+        sb.append('\\n');
+        for (String[] record : records) {
+            for (int i = 0; i < FIELDS.length; i++) {
+                if (i > 0) sb.append(';');
+                sb.append('"').append(record[i].replace("\\"", "\\"\\"")).append('"');
+            }
+            sb.append('\\n');
+        }
+        Files.write(Paths.get("registros.csv"), sb.toString().getBytes(StandardCharsets.UTF_8));
+        System.out.println("Arquivo registros.csv criado nesta pasta.");
+    }
+
+    static String escape(String value) {
+        return value.replace("\\\\", "\\\\\\\\").replace("\\t", "\\\\t").replace("\\n", "\\\\n");
+    }
+
+    static String unescape(String value) {
+        return value.replace("\\\\n", "\\n").replace("\\\\t", "\\t").replace("\\\\\\\\", "\\\\");
+    }
+
+    static void load() throws IOException {
+        if (!Files.exists(DATA_FILE)) return;
+        for (String line : Files.readAllLines(DATA_FILE, StandardCharsets.UTF_8)) {
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            String[] parts = line.split("\\t", -1);
+            String[] record = new String[FIELDS.length];
+            Arrays.fill(record, "");
+            for (int i = 0; i < Math.min(parts.length, FIELDS.length); i++) {
+                record[i] = unescape(parts[i]);
+            }
+            records.add(record);
+        }
+    }
+
+    static void save() throws IOException {
+        List<String> lines = new ArrayList<>();
+        for (String[] record : records) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < FIELDS.length; i++) {
+                if (i > 0) sb.append('\\t');
+                sb.append(escape(record[i]));
+            }
+            lines.add(sb.toString());
+        }
+        Files.write(DATA_FILE, lines, StandardCharsets.UTF_8);
+    }
+}
+`;
+      return [
+        { path: 'Main.java', content: code },
+        { path: 'dados.txt', content: '# Dados de ' + spec.appName + ' — um registro por linha, campos separados por tabulação.\n' },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `Main.java` — o aplicativo inteiro (console, sem dependências)\n' +
+          '- `dados.txt` — seus dados, salvos localmente\n' +
+          '- `README.md` — este arquivo') }
+      ];
+    }
+
+    function genKotlin(spec) {
+      var fieldsArr = consoleFields(spec).map(function (f) {
+        return '    arrayOf(' + JSON.stringify(f.key) + ', ' + JSON.stringify(f.label) + ', ' +
+          JSON.stringify(f.type) + ', ' + JSON.stringify(f.options.join(' | ')) + ')';
+      }).join(',\n');
+      var code = `// ${spec.appName} — aplicativo de console em Kotlin, sem dependências externas.
+// Compile:  kotlinc Main.kt -include-runtime -d app.jar
+// Rode:     java -jar app.jar
+// Os dados ficam no arquivo dados.txt, ao lado do programa.
+
+import java.io.File
+
+val APP_NAME = ${JSON.stringify(spec.appName)}
+val ENTITY = ${JSON.stringify(spec.entity)}
+val PLURAL = ${JSON.stringify(spec.plural)}
+// {chave, rótulo, tipo, opções}
+val FIELDS = arrayOf(
+${fieldsArr}
+)
+val BUSCA = ${hasFeature(spec, 'busca')}
+val GRAFICOS = ${hasFeature(spec, 'graficos')}
+val CSV = ${hasFeature(spec, 'csv')}
+val LOGIN = ${hasFeature(spec, 'login')}
+val GROUP_INDEX = ${groupIndex(spec)}
+val DATA_FILE = File("dados.txt")
+// Login local (troque antes de usar de verdade):
+val LOGIN_USER = "admin"
+val LOGIN_PASS = "admin123"
+
+val records = mutableListOf<Array<String>>()
+
+fun main() {
+    load()
+    println("=== " + APP_NAME + " ===")
+    if (LOGIN && !login()) {
+        println("Acesso negado.")
+        return
+    }
+    while (true) {
+        println()
+        println("1) Listar " + PLURAL.lowercase())
+        println("2) Cadastrar " + ENTITY.lowercase())
+        if (BUSCA) println("3) Buscar")
+        println("4) Editar")
+        println("5) Excluir")
+        if (GRAFICOS) println("6) Relatório (gráfico de texto)")
+        if (CSV) println("7) Exportar CSV")
+        println("0) Sair")
+        print("Escolha: ")
+        when (readlnOrNull()?.trim()) {
+            "1" -> list(records)
+            "2" -> add()
+            "3" -> if (BUSCA) search()
+            "4" -> edit()
+            "5" -> delete()
+            "6" -> if (GRAFICOS) chart()
+            "7" -> if (CSV) exportCsv()
+            "0" -> { println("Até logo!"); return }
+            else -> println("Opção inválida.")
+        }
+    }
+}
+
+fun login(): Boolean {
+    repeat(3) {
+        print("Usuário: ")
+        val user = readlnOrNull()?.trim()
+        print("Senha: ")
+        val pass = readlnOrNull()?.trim()
+        if (user == LOGIN_USER && pass == LOGIN_PASS) return true
+        println("Usuário ou senha incorretos.")
+    }
+    return false
+}
+
+fun ask(field: Array<String>, current: String?): String {
+    val hint = if (field[3].isEmpty()) "" else " (" + field[3] + ")"
+    val now = if (current.isNullOrEmpty()) "" else " [" + current + "]"
+    while (true) {
+        print(field[1] + hint + now + ": ")
+        var value = readlnOrNull()?.trim() ?: ""
+        if (value.isEmpty() && current != null) value = current
+        if (field[2] == "number" && value.isNotEmpty() &&
+            value.replace(",", ".").toDoubleOrNull() == null) {
+            println("Digite um número válido.")
+            continue
+        }
+        return value
+    }
+}
+
+fun add() {
+    val record = Array(FIELDS.size) { i -> ask(FIELDS[i], null) }
+    records.add(record)
+    save()
+    println(ENTITY + " cadastrado(a) com sucesso.")
+}
+
+fun list(items: List<Array<String>>) {
+    if (items.isEmpty()) {
+        println("Nenhum registro encontrado.")
+        return
+    }
+    items.forEachIndexed { i, record ->
+        println()
+        println("#" + (i + 1) + " " + record[0])
+        for (j in 1 until FIELDS.size) {
+            if (record[j].isNotEmpty()) println("   " + FIELDS[j][1] + ": " + record[j])
+        }
+    }
+}
+
+fun search() {
+    print("Buscar por: ")
+    val query = (readlnOrNull() ?: "").trim().lowercase()
+    list(records.filter { record -> record.any { it.lowercase().contains(query) } })
+}
+
+fun pickIndex(action: String): Int {
+    list(records)
+    if (records.isEmpty()) return -1
+    print("Número do registro para " + action + " (0 cancela): ")
+    val n = readlnOrNull()?.trim()?.toIntOrNull() ?: 0
+    return if (n in 1..records.size) n - 1 else -1
+}
+
+fun edit() {
+    val index = pickIndex("editar")
+    if (index < 0) return
+    val record = records[index]
+    for (i in FIELDS.indices) record[i] = ask(FIELDS[i], record[i])
+    save()
+    println("Registro atualizado.")
+}
+
+fun delete() {
+    val index = pickIndex("excluir")
+    if (index < 0) return
+    records.removeAt(index)
+    save()
+    println("Registro excluído.")
+}
+
+fun chart() {
+    val counts = linkedMapOf<String, Int>()
+    for (record in records) {
+        val key = record[GROUP_INDEX].ifEmpty { "(vazio)" }
+        counts[key] = (counts[key] ?: 0) + 1
+    }
+    println("Relatório por " + FIELDS[GROUP_INDEX][1].lowercase() + ":")
+    if (counts.isEmpty()) println("Sem dados ainda.")
+    for ((key, total) in counts) {
+        println(key + " | " + "#".repeat(total) + " " + total)
+    }
+}
+
+fun exportCsv() {
+    val sb = StringBuilder("\\uFEFF")
+    sb.append(FIELDS.joinToString(";") { "\\"" + it[1] + "\\"" }).append('\\n')
+    for (record in records) {
+        sb.append(record.joinToString(";") { "\\"" + it.replace("\\"", "\\"\\"") + "\\"" }).append('\\n')
+    }
+    File("registros.csv").writeText(sb.toString(), Charsets.UTF_8)
+    println("Arquivo registros.csv criado nesta pasta.")
+}
+
+fun escape(value: String): String =
+    value.replace("\\\\", "\\\\\\\\").replace("\\t", "\\\\t").replace("\\n", "\\\\n")
+
+fun unescape(value: String): String =
+    value.replace("\\\\n", "\\n").replace("\\\\t", "\\t").replace("\\\\\\\\", "\\\\")
+
+fun load() {
+    if (!DATA_FILE.exists()) return
+    for (line in DATA_FILE.readLines(Charsets.UTF_8)) {
+        if (line.isEmpty() || line.startsWith("#")) continue
+        val parts = line.split("\\t")
+        val record = Array(FIELDS.size) { "" }
+        for (i in 0 until minOf(parts.size, FIELDS.size)) record[i] = unescape(parts[i])
+        records.add(record)
+    }
+}
+
+fun save() {
+    val text = records.joinToString("\\n") { record ->
+        record.joinToString("\\t") { escape(it) }
+    }
+    DATA_FILE.writeText(if (text.isEmpty()) "" else text + "\\n", Charsets.UTF_8)
+}
+`;
+      return [
+        { path: 'Main.kt', content: code },
+        { path: 'dados.txt', content: '# Dados de ' + spec.appName + ' — um registro por linha, campos separados por tabulação.\n' },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `Main.kt` — o aplicativo inteiro (console, sem dependências)\n' +
+          '- `dados.txt` — seus dados, salvos localmente\n' +
+          '- `README.md` — este arquivo') }
+      ];
+    }
+
+    function genCsharp(spec) {
+      var fieldsArr = consoleFields(spec).map(function (f) {
+        return '        new[] { ' + JSON.stringify(f.key) + ', ' + JSON.stringify(f.label) + ', ' +
+          JSON.stringify(f.type) + ', ' + JSON.stringify(f.options.join(' | ')) + ' }';
+      }).join(',\n');
+      var csproj = '<Project Sdk="Microsoft.NET.Sdk">\n' +
+        '  <PropertyGroup>\n' +
+        '    <OutputType>Exe</OutputType>\n' +
+        '    <TargetFramework>net8.0</TargetFramework>\n' +
+        '    <ImplicitUsings>enable</ImplicitUsings>\n' +
+        '    <Nullable>enable</Nullable>\n' +
+        '    <RootNamespace>' + pascal(spec.appName) + '</RootNamespace>\n' +
+        '  </PropertyGroup>\n' +
+        '</Project>\n';
+      var code = `// ${spec.appName} — aplicativo de console em C#, sem pacotes externos.
+// Rode:  dotnet run
+// Os dados ficam no arquivo dados.txt, ao lado do programa.
+
+using System.Text;
+
+class Program
+{
+    const string AppName = ${JSON.stringify(spec.appName)};
+    const string Entity = ${JSON.stringify(spec.entity)};
+    const string Plural = ${JSON.stringify(spec.plural)};
+    // {chave, rótulo, tipo, opções}
+    static readonly string[][] Fields =
+    {
+${fieldsArr}
+    };
+    const bool Busca = ${hasFeature(spec, 'busca') ? 'true' : 'false'};
+    const bool Graficos = ${hasFeature(spec, 'graficos') ? 'true' : 'false'};
+    const bool Csv = ${hasFeature(spec, 'csv') ? 'true' : 'false'};
+    const bool LoginAtivo = ${hasFeature(spec, 'login') ? 'true' : 'false'};
+    const int GroupIndex = ${groupIndex(spec)};
+    const string DataFile = "dados.txt";
+    // Login local (troque antes de usar de verdade):
+    const string LoginUser = "admin";
+    const string LoginPass = "admin123";
+
+    static readonly List<string[]> Records = new();
+
+    static void Main()
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        Load();
+        Console.WriteLine("=== " + AppName + " ===");
+        if (LoginAtivo && !Login())
+        {
+            Console.WriteLine("Acesso negado.");
+            return;
+        }
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("1) Listar " + Plural.ToLower());
+            Console.WriteLine("2) Cadastrar " + Entity.ToLower());
+            if (Busca) Console.WriteLine("3) Buscar");
+            Console.WriteLine("4) Editar");
+            Console.WriteLine("5) Excluir");
+            if (Graficos) Console.WriteLine("6) Relatório (gráfico de texto)");
+            if (Csv) Console.WriteLine("7) Exportar CSV");
+            Console.WriteLine("0) Sair");
+            Console.Write("Escolha: ");
+            switch ((Console.ReadLine() ?? "").Trim())
+            {
+                case "1": List(Records); break;
+                case "2": Add(); break;
+                case "3": if (Busca) Search(); break;
+                case "4": Edit(); break;
+                case "5": Delete(); break;
+                case "6": if (Graficos) Chart(); break;
+                case "7": if (Csv) ExportCsv(); break;
+                case "0": Console.WriteLine("Até logo!"); return;
+                default: Console.WriteLine("Opção inválida."); break;
+            }
+        }
+    }
+
+    static bool Login()
+    {
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            Console.Write("Usuário: ");
+            string user = (Console.ReadLine() ?? "").Trim();
+            Console.Write("Senha: ");
+            string pass = (Console.ReadLine() ?? "").Trim();
+            if (user == LoginUser && pass == LoginPass) return true;
+            Console.WriteLine("Usuário ou senha incorretos.");
+        }
+        return false;
+    }
+
+    static string Ask(string[] field, string? current)
+    {
+        string hint = field[3] == "" ? "" : " (" + field[3] + ")";
+        string now = string.IsNullOrEmpty(current) ? "" : " [" + current + "]";
+        while (true)
+        {
+            Console.Write(field[1] + hint + now + ": ");
+            string value = (Console.ReadLine() ?? "").Trim();
+            if (value == "" && current != null) value = current;
+            if (field[2] == "number" && value != "" &&
+                !double.TryParse(value.Replace(",", "."),
+                    System.Globalization.NumberStyles.Any,
+                    System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                Console.WriteLine("Digite um número válido.");
+                continue;
+            }
+            return value;
+        }
+    }
+
+    static void Add()
+    {
+        var record = new string[Fields.Length];
+        for (int i = 0; i < Fields.Length; i++) record[i] = Ask(Fields[i], null);
+        Records.Add(record);
+        Save();
+        Console.WriteLine(Entity + " cadastrado(a) com sucesso.");
+    }
+
+    static void List(List<string[]> items)
+    {
+        if (items.Count == 0)
+        {
+            Console.WriteLine("Nenhum registro encontrado.");
+            return;
+        }
+        for (int i = 0; i < items.Count; i++)
+        {
+            Console.WriteLine();
+            Console.WriteLine("#" + (i + 1) + " " + items[i][0]);
+            for (int j = 1; j < Fields.Length; j++)
+            {
+                if (items[i][j] != "")
+                    Console.WriteLine("   " + Fields[j][1] + ": " + items[i][j]);
+            }
+        }
+    }
+
+    static void Search()
+    {
+        Console.Write("Buscar por: ");
+        string query = (Console.ReadLine() ?? "").Trim().ToLower();
+        List<string[]> found = Records
+            .Where(r => r.Any(v => v.ToLower().Contains(query)))
+            .ToList();
+        List(found);
+    }
+
+    static int PickIndex(string action)
+    {
+        List(Records);
+        if (Records.Count == 0) return -1;
+        Console.Write("Número do registro para " + action + " (0 cancela): ");
+        if (int.TryParse((Console.ReadLine() ?? "").Trim(), out int n) &&
+            n >= 1 && n <= Records.Count)
+            return n - 1;
+        return -1;
+    }
+
+    static void Edit()
+    {
+        int index = PickIndex("editar");
+        if (index < 0) return;
+        for (int i = 0; i < Fields.Length; i++)
+            Records[index][i] = Ask(Fields[i], Records[index][i]);
+        Save();
+        Console.WriteLine("Registro atualizado.");
+    }
+
+    static void Delete()
+    {
+        int index = PickIndex("excluir");
+        if (index < 0) return;
+        Records.RemoveAt(index);
+        Save();
+        Console.WriteLine("Registro excluído.");
+    }
+
+    static void Chart()
+    {
+        var counts = new Dictionary<string, int>();
+        foreach (string[] record in Records)
+        {
+            string key = record[GroupIndex] == "" ? "(vazio)" : record[GroupIndex];
+            counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
+        Console.WriteLine("Relatório por " + Fields[GroupIndex][1].ToLower() + ":");
+        if (counts.Count == 0) Console.WriteLine("Sem dados ainda.");
+        foreach (var entry in counts)
+            Console.WriteLine(entry.Key + " | " + new string('#', entry.Value) + " " + entry.Value);
+    }
+
+    static void ExportCsv()
+    {
+        var sb = new StringBuilder("\\uFEFF");
+        sb.AppendLine(string.Join(";", Fields.Select(f => "\\"" + f[1] + "\\"")));
+        foreach (string[] record in Records)
+            sb.AppendLine(string.Join(";",
+                record.Select(v => "\\"" + v.Replace("\\"", "\\"\\"") + "\\"")));
+        File.WriteAllText("registros.csv", sb.ToString(), Encoding.UTF8);
+        Console.WriteLine("Arquivo registros.csv criado nesta pasta.");
+    }
+
+    static string Escape(string value) =>
+        value.Replace("\\\\", "\\\\\\\\").Replace("\\t", "\\\\t").Replace("\\n", "\\\\n");
+
+    static string Unescape(string value) =>
+        value.Replace("\\\\n", "\\n").Replace("\\\\t", "\\t").Replace("\\\\\\\\", "\\\\");
+
+    static void Load()
+    {
+        if (!File.Exists(DataFile)) return;
+        foreach (string line in File.ReadAllLines(DataFile, Encoding.UTF8))
+        {
+            if (line == "" || line.StartsWith("#")) continue;
+            string[] parts = line.Split('\\t');
+            var record = new string[Fields.Length];
+            Array.Fill(record, "");
+            for (int i = 0; i < Math.Min(parts.Length, Fields.Length); i++)
+                record[i] = Unescape(parts[i]);
+            Records.Add(record);
+        }
+    }
+
+    static void Save()
+    {
+        var lines = Records.Select(r => string.Join("\\t", r.Select(Escape)));
+        File.WriteAllLines(DataFile, lines, Encoding.UTF8);
+    }
+}
+`;
+      return [
+        { path: 'Program.cs', content: code },
+        { path: pascal(spec.appName) + '.csproj', content: csproj },
+        { path: 'dados.txt', content: '# Dados de ' + spec.appName + ' — um registro por linha, campos separados por tabulação.\n' },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `Program.cs` — o aplicativo inteiro (console, sem pacotes externos)\n' +
+          '- `' + pascal(spec.appName) + '.csproj` — projeto .NET\n' +
+          '- `dados.txt` — seus dados, salvos localmente\n' +
+          '- `README.md` — este arquivo') }
+      ];
+    }
+
+    /* ---- TypeScript (DOM tipado, dados no navegador) ---- */
+    function genTypeScript(spec) {
+      var gf = groupField(spec);
+      var indexHtml = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(spec.appName)}</title>
+<style>
+  :root { --bg:#eef2f6; --card:#fff; --ink:#17263c; --soft:#54677f; --line:#d3dde8; --accent:#0b6e63; }
+  body.dark { --bg:#0c1524; --card:#142136; --ink:#e6eef8; --soft:#a7b8cf; --line:#26385a; --accent:#2dd4bf; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:16px 20px; }
+  header h1 { margin:0; font-size:1.35rem; flex:1; }
+  main { max-width:980px; margin:0 auto; padding:0 16px 40px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  label { display:flex; flex-direction:column; gap:5px; font-weight:600; font-size:.9rem; }
+  input, select, textarea { padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font:inherit; min-height:44px; }
+  button { min-height:44px; padding:10px 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-weight:600; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  .item { border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin-top:10px; }
+  .item h3 { margin:0 0 6px; } .item p { margin:2px 0; color:var(--soft); font-size:.92rem; }
+  .login { max-width:380px; margin:12vh auto; }
+  canvas { width:100%; height:220px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="dist/main.js"><\/script>
+</body>
+</html>
+`;
+      var mainTs = `// ${spec.appName} — aplicativo local em TypeScript.
+// Compile:  tsc -p tsconfig.json   e abra o index.html no navegador.
+// Os dados ficam no localStorage do navegador, neste aparelho.
+
+interface FieldDef {
+  key: string;
+  label: string;
+  type: string;
+  options: string[];
+}
+
+interface Features {
+  busca: boolean;
+  graficos: boolean;
+  csv: boolean;
+  login: boolean;
+  escuro: boolean;
+}
+
+type RecordItem = { id: number } & { [key: string]: string | number };
+
+const APP_NAME: string = ${JSON.stringify(spec.appName)};
+const ENTITY: string = ${JSON.stringify(spec.entity)};
+const PLURAL: string = ${JSON.stringify(spec.plural)};
+const FIELDS: FieldDef[] = ${fieldsJson(spec)};
+const FEATURES: Features = ${featuresJson(spec)};
+const GROUP_KEY: string = ${JSON.stringify(gf.key)};
+const STORAGE_KEY: string = ${JSON.stringify(slugify(spec.appName) + ':registros')};
+// Login local (troque antes de usar de verdade):
+const LOGIN_USER = 'admin';
+const LOGIN_PASS = 'admin123';
+
+let records: RecordItem[] = load();
+let editingId: number | null = null;
+let query = '';
+
+function load(): RecordItem[] {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as RecordItem[];
+  } catch {
+    return [];
+  }
+}
+
+function save(): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+function esc(value: unknown): string {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function appEl(): HTMLElement {
+  return document.getElementById('app') as HTMLElement;
+}
+
+function renderLogin(): void {
+  appEl().innerHTML =
+    '<main><form class="card login" id="loginForm"><h1>' + esc(APP_NAME) + '</h1>' +
+    '<p>Entre com o usuário local deste aparelho.</p><div class="grid">' +
+    '<label>Usuário<input name="user" autocomplete="username" required></label>' +
+    '<label>Senha<input name="pass" type="password" autocomplete="current-password" required></label>' +
+    '</div><div class="row"><button class="primary" type="submit">Entrar</button></div>' +
+    '<p id="loginError" role="alert"></p></form></main>';
+  const form = document.getElementById('loginForm') as HTMLFormElement;
+  form.addEventListener('submit', (ev: Event) => {
+    ev.preventDefault();
+    const data = new FormData(form);
+    if (data.get('user') === LOGIN_USER && data.get('pass') === LOGIN_PASS) {
+      sessionStorage.setItem(STORAGE_KEY + ':logado', '1');
+      render();
+    } else {
+      (document.getElementById('loginError') as HTMLElement).textContent =
+        'Usuário ou senha incorretos.';
+    }
+  });
+}
+
+function inputHtml(field: FieldDef, value: string): string {
+  if (field.type === 'textarea') {
+    return '<label>' + esc(field.label) + '<textarea name="' + field.key +
+      '" rows="3">' + esc(value) + '</textarea></label>';
+  }
+  if (field.type === 'select') {
+    const opts = field.options.map((o: string) =>
+      '<option' + (o === value ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+    return '<label>' + esc(field.label) + '<select name="' + field.key + '">' +
+      opts + '</select></label>';
+  }
+  const step = field.type === 'number' ? ' step="any"' : '';
+  return '<label>' + esc(field.label) + '<input name="' + field.key + '" type="' +
+    field.type + '"' + step + ' value="' + esc(value) + '"></label>';
+}
+
+function visibleRecords(): RecordItem[] {
+  if (!query) return records;
+  const q = query.toLowerCase();
+  return records.filter((r: RecordItem) =>
+    FIELDS.some((f: FieldDef) => String(r[f.key] || '').toLowerCase().includes(q)));
+}
+
+function drawChart(): void {
+  const canvas = document.getElementById('chart') as HTMLCanvasElement | null;
+  if (!canvas) return;
+  const counts: { [key: string]: number } = {};
+  records.forEach((r: RecordItem) => {
+    const k = String(r[GROUP_KEY] || '(vazio)');
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  const labels = Object.keys(counts);
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const W = (canvas.width = canvas.offsetWidth * 2);
+  const H = (canvas.height = 440);
+  ctx.clearRect(0, 0, W, H);
+  if (!labels.length) {
+    ctx.font = '30px system-ui';
+    ctx.fillStyle = '#7e93b3';
+    ctx.fillText('Sem dados ainda para o gráfico.', 24, 60);
+    return;
+  }
+  const max = Math.max(...labels.map((l: string) => counts[l]));
+  const barW = Math.min(150, (W - 60) / labels.length - 24);
+  labels.forEach((label: string, i: number) => {
+    const h = (counts[label] / max) * (H - 130);
+    const x = 40 + i * ((W - 60) / labels.length);
+    ctx.fillStyle = '#0b6e63';
+    ctx.fillRect(x, H - 80 - h, barW, h);
+    ctx.fillStyle = '#7e93b3';
+    ctx.font = '26px system-ui';
+    ctx.fillText(String(counts[label]), x, H - 95 - h);
+    ctx.fillText(label.slice(0, 14), x, H - 38);
+  });
+}
+
+function exportCsv(): void {
+  const lines: string[] = [FIELDS.map((f: FieldDef) => '"' + f.label + '"').join(';')];
+  records.forEach((r: RecordItem) => {
+    lines.push(FIELDS.map((f: FieldDef) =>
+      '"' + String(r[f.key] == null ? '' : r[f.key]).replace(/"/g, '""') + '"').join(';'));
+  });
+  const blob = new Blob(['\\ufeff' + lines.join('\\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'registros.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function render(): void {
+  if (FEATURES.login && sessionStorage.getItem(STORAGE_KEY + ':logado') !== '1') {
+    renderLogin();
+    return;
+  }
+  const editing = records.find((r: RecordItem) => r.id === editingId) || null;
+  const list = visibleRecords();
+  let html = '<header><h1>' + esc(APP_NAME) + '</h1>';
+  if (FEATURES.escuro) html += '<button id="themeBtn" type="button">Modo escuro</button>';
+  if (FEATURES.csv) html += '<button id="csvBtn" type="button">Exportar CSV</button>';
+  if (FEATURES.login) html += '<button id="logoutBtn" type="button">Sair</button>';
+  html += '</header><main>';
+  html += '<form class="card" id="form"><h2>' + (editing ? 'Editar ' : 'Novo ') +
+    esc(ENTITY.toLowerCase()) + '</h2><div class="grid">' +
+    FIELDS.map((f: FieldDef) => inputHtml(f, editing ? String(editing[f.key] || '') : '')).join('') +
+    '</div><div class="row"><button class="primary" type="submit">' +
+    (editing ? 'Salvar alterações' : 'Cadastrar') + '</button>';
+  if (editing) html += '<button type="button" id="cancelBtn">Cancelar edição</button>';
+  html += '</div></form>';
+  if (FEATURES.graficos) {
+    const group = FIELDS.find((f: FieldDef) => f.key === GROUP_KEY);
+    html += '<section class="card"><h2>Relatório por ' +
+      esc(group ? group.label.toLowerCase() : GROUP_KEY) +
+      '</h2><canvas id="chart" aria-label="Gráfico de barras"></canvas></section>';
+  }
+  html += '<section class="card"><h2>' + esc(PLURAL) + ' (' + list.length + ')</h2>';
+  if (FEATURES.busca) {
+    html += '<div class="row"><input id="search" type="search" placeholder="Buscar..." value="' +
+      esc(query) + '" aria-label="Buscar" style="flex:1;min-width:200px"></div>';
+  }
+  if (!list.length) html += '<p>Nenhum registro encontrado. Cadastre o primeiro acima.</p>';
+  list.forEach((r: RecordItem) => {
+    html += '<article class="item"><h3>' + esc(r[FIELDS[0].key] || '(sem título)') + '</h3>';
+    FIELDS.slice(1).forEach((f: FieldDef) => {
+      if (r[f.key] !== '' && r[f.key] != null) {
+        html += '<p><strong>' + esc(f.label) + ':</strong> ' + esc(r[f.key]) + '</p>';
+      }
+    });
+    html += '<div class="row"><button type="button" data-edit="' + r.id + '">Editar</button>' +
+      '<button type="button" data-del="' + r.id + '">Excluir</button></div></article>';
+  });
+  html += '</section></main>';
+  appEl().innerHTML = html;
+
+  const form = document.getElementById('form') as HTMLFormElement;
+  form.addEventListener('submit', (ev: Event) => {
+    ev.preventDefault();
+    const data = new FormData(form);
+    const record: RecordItem = editing || { id: Date.now() };
+    FIELDS.forEach((f: FieldDef) => { record[f.key] = String(data.get(f.key) || ''); });
+    if (!editing) records.unshift(record);
+    editingId = null;
+    save();
+    render();
+  });
+  const cancel = document.getElementById('cancelBtn');
+  if (cancel) cancel.addEventListener('click', () => { editingId = null; render(); });
+  const search = document.getElementById('search') as HTMLInputElement | null;
+  if (search) {
+    search.addEventListener('input', () => {
+      query = search.value;
+      const pos = search.selectionStart;
+      render();
+      const again = document.getElementById('search') as HTMLInputElement;
+      again.focus();
+      again.setSelectionRange(pos, pos);
+    });
+  }
+  const csvBtn = document.getElementById('csvBtn');
+  if (csvBtn) csvBtn.addEventListener('click', exportCsv);
+  const themeBtn = document.getElementById('themeBtn');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY + ':tema',
+        document.body.classList.contains('dark') ? 'dark' : 'light');
+    });
+  }
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem(STORAGE_KEY + ':logado');
+      render();
+    });
+  }
+  document.querySelectorAll('[data-edit]').forEach((btn: Element) => {
+    btn.addEventListener('click', () => {
+      editingId = Number((btn as HTMLElement).dataset.edit);
+      render();
+      window.scrollTo(0, 0);
+    });
+  });
+  document.querySelectorAll('[data-del]').forEach((btn: Element) => {
+    btn.addEventListener('click', () => {
+      const id = Number((btn as HTMLElement).dataset.del);
+      records = records.filter((r: RecordItem) => r.id !== id);
+      save();
+      render();
+    });
+  });
+  drawChart();
+}
+
+if (FEATURES.escuro && localStorage.getItem(STORAGE_KEY + ':tema') === 'dark') {
+  document.body.classList.add('dark');
+}
+render();
+`;
+      var tsconfig = JSON.stringify({
+        compilerOptions: {
+          target: 'ES2020',
+          module: 'none',
+          lib: ['ES2020', 'DOM'],
+          outDir: 'dist',
+          rootDir: 'src',
+          strict: true
+        },
+        include: ['src']
+      }, null, 2) + '\n';
+      return [
+        { path: 'index.html', content: indexHtml },
+        { path: 'src/main.ts', content: mainTs },
+        { path: 'tsconfig.json', content: tsconfig },
+        { path: 'README.md', content: readmeFor(spec,
+          '- `src/main.ts` — código TypeScript do aplicativo\n' +
+          '- `index.html` — página que carrega o JavaScript compilado\n' +
+          '- `tsconfig.json` — configuração do compilador TypeScript\n' +
+          '- `dist/main.js` — gerado ao compilar (não vem no zip)\n' +
+          '- `README.md` — este arquivo') }
+      ];
+    }
+
+    function generateProject(spec) {
+      switch (spec.language) {
+        case 'python': return genPython(spec);
+        case 'java': return genJava(spec);
+        case 'kotlin': return genKotlin(spec);
+        case 'csharp': return genCsharp(spec);
+        case 'php': return genPhp(spec);
+        case 'typescript': return genTypeScript(spec);
+        default: return genHtml(spec);
+      }
+    }
+
+    /* ================= ZIP local (sem biblioteca externa) ================= */
+    var CRC_TABLE = null;
+    function crc32(bytes) {
+      if (!CRC_TABLE) {
+        CRC_TABLE = [];
+        for (var n = 0; n < 256; n++) {
+          var c = n;
+          for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          CRC_TABLE[n] = c >>> 0;
+        }
+      }
+      var crc = 0xFFFFFFFF;
+      for (var i = 0; i < bytes.length; i++) {
+        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function makeZip(files, folder) {
+      var encoder = new TextEncoder();
+      var now = new Date();
+      var dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) |
+        ((Math.floor(now.getSeconds() / 2)) & 31);
+      var dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) |
+        (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+      var parts = [];
+      var central = [];
+      var offset = 0;
+      function u16(v) { var b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; }
+      function u32(v) { var b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return b; }
+      files.forEach(function (file) {
+        var nameBytes = encoder.encode(folder + '/' + file.path);
+        var data = encoder.encode(file.content);
+        var crc = crc32(data);
+        var local = [
+          u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+          u32(crc), u32(data.length), u32(data.length),
+          u16(nameBytes.length), u16(0), nameBytes, data
+        ];
+        var localSize = local.reduce(function (sum, p) { return sum + p.length; }, 0);
+        parts = parts.concat(local);
+        central.push({
+          nameBytes: nameBytes, crc: crc, size: data.length, offset: offset
+        });
+        offset += localSize;
+      });
+      var centralStart = offset;
+      central.forEach(function (entry) {
+        var header = [
+          u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0),
+          u16(dosTime), u16(dosDate), u32(entry.crc), u32(entry.size), u32(entry.size),
+          u16(entry.nameBytes.length), u16(0), u16(0), u16(0), u16(0),
+          u32(0), u32(entry.offset), entry.nameBytes
+        ];
+        offset += header.reduce(function (sum, p) { return sum + p.length; }, 0);
+        parts = parts.concat(header);
+      });
+      var end = [
+        u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length),
+        u32(offset - centralStart), u32(centralStart), u16(0)
+      ];
+      parts = parts.concat(end);
+      return new Blob(parts, { type: 'application/zip' });
+    }
+    function downloadBlob(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    }
+
+    /* ================= Estado e interface ================= */
+    var state = {
+      spec: null,          // projeto já gerado
+      pendingSpec: null,   // entendido, aguardando linguagem
+      files: [],
+      activeFile: 0,
+      projectId: null,
+      messages: [],
+      busy: false,
+      wrap: false
+    };
+    var EXAMPLES = [
+      { label: 'Estoque para minha loja', text: 'Quero um app de estoque para minha loja, com cadastro de produtos, busca e relatório' },
+      { label: 'Tarefas em HTML', text: 'Quero um app de tarefas com prioridade e prazo, em HTML' },
+      { label: 'Financeiro em Python', text: 'Quero um controle financeiro com receitas e despesas, gráficos e exportar CSV, em Python' },
+      { label: 'Clientes com login', text: 'Quero um cadastro de clientes com telefone e e-mail, com login local' }
+    ];
+
+    var toastTimer = null;
+    function toast(text) {
+      var el = $('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+    }
+    function renderRich(text) {
+      return escHtml(text)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    }
+    function addMessage(role, text, record) {
+      if (record !== false) state.messages.push({ role: role, text: text });
+      var wrap = document.createElement('div');
+      wrap.className = 'msg ' + role;
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = role === 'user' ? 'Você' : 'IA local';
+      var body = document.createElement('div');
+      body.className = 'body';
+      body.innerHTML = renderRich(text);
+      wrap.appendChild(who);
+      wrap.appendChild(body);
+      $('messages').appendChild(wrap);
+      $('messages').scrollTop = $('messages').scrollHeight;
+      return wrap;
+    }
+    function setChips(chips) {
+      var box = $('chips');
+      box.innerHTML = '';
+      (chips || []).forEach(function (chip) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip' + (chip.example ? ' example' : '');
+        btn.textContent = chip.label;
+        btn.addEventListener('click', function () { handleChip(chip); });
+        box.appendChild(btn);
+      });
+    }
+    function exampleChips() {
+      return EXAMPLES.map(function (ex) {
+        return { label: ex.label, kind: 'say', value: ex.text, example: true };
+      });
+    }
+    function languageChips() {
+      return Object.keys(LANGS).map(function (key) {
+        return { label: LANGS[key].label, kind: 'lang', value: key };
+      });
+    }
+    function adjustmentChips() {
+      if (!hasAccess()) return blockedChips();
+      if (!state.spec) return exampleChips();
+      var chips = [];
+      ['graficos', 'csv', 'login', 'escuro'].forEach(function (f) {
+        if (state.spec.features.indexOf(f) === -1) {
+          chips.push({ label: 'Adicionar ' + FEATURE_LABELS[f], kind: 'say', value: 'Adiciona ' + FEATURE_LABELS[f] });
+        }
+      });
+      chips.push({ label: 'Trocar de linguagem', kind: 'langs' });
+      chips.push({ label: 'Baixar projeto (.zip)', kind: 'zip' });
+      chips.push({ label: 'Criar outro app', kind: 'newapp' });
+      return chips;
+    }
+
+    /* ---- Painel de código ---- */
+    function renderCode() {
+      var list = $('fileList');
+      list.innerHTML = '';
+      var title = document.createElement('span');
+      title.className = 'fl-title';
+      title.textContent = 'Arquivos';
+      list.appendChild(title);
+      var hasFiles = state.files.length > 0;
+      $('copyBtn').disabled = !hasFiles;
+      $('downloadFileBtn').disabled = !hasFiles;
+      $('downloadZipBtn').disabled = !hasFiles;
+      if (!hasFiles) {
+        var empty = document.createElement('p');
+        empty.className = 'file-empty';
+        empty.textContent = 'Nenhum projeto gerado ainda.';
+        list.appendChild(empty);
+        $('projectTitle').textContent = 'Código do projeto';
+        $('projectMeta').textContent = 'Quando você descrever um app e escolher a linguagem, os arquivos aparecem aqui.';
+        $('fileMeta').innerHTML = '<span>Nenhum arquivo selecionado</span>';
+        var pre = $('codePre');
+        pre.className = 'code empty';
+        pre.textContent = 'O código gerado vai aparecer aqui, arquivo por arquivo.\n\nVocê poderá copiar, baixar um arquivo só ou baixar o projeto inteiro em .zip — tudo gerado localmente, sem enviar nada para a internet.';
+        return;
+      }
+      $('projectTitle').textContent = state.spec.appName;
+      $('projectMeta').textContent = LANGS[state.spec.language].label + ' · ' +
+        state.files.length + ' arquivos · ' + featureListText(state.spec);
+      state.files.forEach(function (file, index) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'file-item' + (index === state.activeFile ? ' active' : '');
+        btn.setAttribute('aria-pressed', index === state.activeFile ? 'true' : 'false');
+        var name = document.createElement('span');
+        name.textContent = file.path;
+        var size = document.createElement('span');
+        size.className = 'fsize';
+        size.textContent = fmtBytes(new Blob([file.content]).size);
+        btn.appendChild(name);
+        btn.appendChild(size);
+        btn.addEventListener('click', function () {
+          state.activeFile = index;
+          renderCode();
+        });
+        list.appendChild(btn);
+      });
+      var file = state.files[state.activeFile];
+      var lines = file.content.replace(/\n$/, '').split('\n');
+      $('fileMeta').innerHTML = '<strong>' + escHtml(file.path) + '</strong><span>' +
+        lines.length + ' linhas · ' + fmtBytes(new Blob([file.content]).size) + '</span>';
+      var codePre = $('codePre');
+      codePre.className = 'code' + (state.wrap ? ' wrap' : '');
+      codePre.innerHTML = '';
+      lines.forEach(function (line) {
+        var span = document.createElement('span');
+        span.className = 'ln';
+        span.textContent = line === '' ? ' ' : line;
+        codePre.appendChild(span);
+      });
+    }
+
+    /* ---- Histórico local ---- */
+    function loadHistory() {
+      try {
+        var parsed = JSON.parse(store.get(HISTORY_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+    function saveHistory() {
+      if (!state.spec || !state.files.length) return;
+      var history = loadHistory();
+      var now = new Date().toISOString();
+      if (!state.projectId) state.projectId = uid();
+      var entry = {
+        id: state.projectId,
+        createdAt: now,
+        updatedAt: now,
+        spec: state.spec,
+        files: state.files,
+        messages: state.messages.slice(-60)
+      };
+      var existing = -1;
+      history.forEach(function (item, i) { if (item.id === state.projectId) existing = i; });
+      if (existing >= 0) {
+        entry.createdAt = history[existing].createdAt || now;
+        history[existing] = entry;
+      } else {
+        history.unshift(entry);
+      }
+      store.set(HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
+      renderHistory();
+    }
+    function renderHistory() {
+      var history = loadHistory();
+      $('historyCount').textContent = history.length ? '(' + history.length + ')' : '';
+      var body = $('drawerBody');
+      body.innerHTML = '';
+      if (!history.length) {
+        var p = document.createElement('p');
+        p.className = 'drawer-empty';
+        p.textContent = 'Nenhum projeto salvo ainda. Descreva um aplicativo na conversa e ele fica guardado aqui, só neste aparelho.';
+        body.appendChild(p);
+        return;
+      }
+      history.forEach(function (item) {
+        var card = document.createElement('div');
+        card.className = 'proj';
+        var h = document.createElement('h3');
+        h.textContent = item.spec.appName;
+        var meta = document.createElement('p');
+        var date = new Date(item.updatedAt || item.createdAt);
+        meta.textContent = (LANGS[item.spec.language] ? LANGS[item.spec.language].label : item.spec.language) +
+          ' · ' + item.files.length + ' arquivos · ' +
+          date.toLocaleDateString('pt-BR') + ' às ' +
+          date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        var desc = document.createElement('p');
+        desc.textContent = item.spec.description || '';
+        var actions = document.createElement('div');
+        actions.className = 'proj-actions';
+        var openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'btn small primary';
+        openBtn.textContent = 'Reabrir';
+        openBtn.addEventListener('click', function () { reopenProject(item); });
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn small danger';
+        delBtn.textContent = 'Excluir';
+        delBtn.addEventListener('click', function () {
+          if (delBtn.dataset.confirm === '1') {
+            var rest = loadHistory().filter(function (x) { return x.id !== item.id; });
+            store.set(HISTORY_KEY, JSON.stringify(rest));
+            if (state.projectId === item.id) state.projectId = null;
+            renderHistory();
+            toast('Projeto excluído deste aparelho.');
+          } else {
+            delBtn.dataset.confirm = '1';
+            delBtn.textContent = 'Confirmar exclusão';
+          }
+        });
+        actions.appendChild(openBtn);
+        actions.appendChild(delBtn);
+        card.appendChild(h);
+        card.appendChild(meta);
+        if (item.spec.description) card.appendChild(desc);
+        card.appendChild(actions);
+        body.appendChild(card);
+      });
+    }
+    function reopenProject(item) {
+      state.spec = item.spec;
+      state.pendingSpec = null;
+      state.files = item.files;
+      state.activeFile = 0;
+      state.projectId = item.id;
+      state.messages = [];
+      $('messages').innerHTML = '';
+      (item.messages || []).forEach(function (m) { addMessage(m.role, m.text); });
+      if (!item.messages || !item.messages.length) {
+        addMessage('ai', 'Reabri o projeto **' + item.spec.appName + '** (' +
+          LANGS[item.spec.language].label + '). O código está no painel ao lado.\n' +
+          'Peça ajustes como “adiciona gráficos” ou “troca para Python”.');
+      }
+      $('langSelect').value = item.spec.language;
+      renderCode();
+      setChips(adjustmentChips());
+      closeDrawer();
+      toast('Projeto reaberto: ' + item.spec.appName);
+    }
+    function openDrawer() {
+      renderHistory();
+      $('drawer').classList.add('open');
+      $('drawer').setAttribute('aria-hidden', 'false');
+      $('backdrop').classList.add('open');
+      $('closeDrawerBtn').focus();
+    }
+    function closeDrawer() {
+      $('drawer').classList.remove('open');
+      $('drawer').setAttribute('aria-hidden', 'true');
+      $('backdrop').classList.remove('open');
+    }
+    function newProject() {
+      state.spec = null;
+      state.pendingSpec = null;
+      state.files = [];
+      state.activeFile = 0;
+      state.projectId = null;
+      state.messages = [];
+      $('messages').innerHTML = '';
+      renderCode();
+      welcome();
+      closeDrawer();
+      $('input').focus();
+    }
+
+    /* ---- Geração ---- */
+    function doGenerate(spec) {
+      if (!hasAccess()) {
+        /* Rede de segurança: a conversa já barra antes, mas nenhuma geração
+           nova passa com teste/assinatura vencidos. Projetos salvos não
+           passam por aqui — reabrir, copiar e baixar continua liberado. */
+        return 'Para gerar novos aplicativos, assine por **' + fmtMoney(appConfig.preco) +
+          '/mês** via Pix e ative com o código recebido. Seus projetos salvos continuam acessíveis em “Meus projetos”.';
+      }
+      state.spec = spec;
+      state.pendingSpec = null;
+      state.files = generateProject(spec);
+      state.activeFile = 0;
+      $('langSelect').value = spec.language;
+      renderCode();
+      var fileList = state.files.map(function (f) { return '`' + f.path + '`'; }).join(', ');
+      var consoleDark = ['java', 'kotlin', 'csharp'].indexOf(spec.language) !== -1 &&
+        spec.features.indexOf('escuro') !== -1
+        ? '\nObs.: modo escuro não se aplica a programa de console — vale o tema do seu terminal.'
+        : '';
+      return 'Pronto! Gerei o **' + spec.appName + '** em **' + LANGS[spec.language].label + '**.\n' +
+        'Arquivos: ' + fileList + '.\n' +
+        'Como rodar: ' + runHint(spec.language) + consoleDark + '\n' +
+        'O código está no painel ao lado (no celular, logo abaixo). Baixe o projeto em .zip ou peça ajustes aqui na conversa.';
+    }
+    function askLanguage(spec) {
+      state.pendingSpec = spec;
+      return {
+        reply: summarize(spec) + '\n\nEm qual linguagem você quer o código?',
+        chips: languageChips()
+      };
+    }
+    function preferredLanguage() {
+      return $('langSelect').value || '';
+    }
+
+    /* ---- Cérebro da conversa (regras locais) ---- */
+    function processMessage(rawText) {
+      var text = rawText.trim();
+      var t = norm(text);
+      var lang = detectLanguage(text);
+      var words = t.split(/\s+/).filter(Boolean);
+
+      if (/(baixar|baixa|download).*(esta ia|offline|voce)/.test(t) || t === 'baixar esta ia') {
+        downloadSelf();
+        return { reply: 'Baixando esta IA como um único arquivo HTML. Abra-o em qualquer navegador, mesmo sem internet — ela continua gerando código offline.', chips: state.spec ? adjustmentChips() : exampleChips() };
+      }
+      if (/(baixar|baixa|download).*(zip|projeto)/.test(t)) {
+        if (state.files.length) {
+          downloadZip();
+          return { reply: 'Baixando o projeto em .zip, gerado aqui no aparelho.', chips: adjustmentChips() };
+        }
+        return { reply: 'Ainda não há projeto gerado. Descreva o app que você quer e eu gero o código para baixar.', chips: exampleChips() };
+      }
+      if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai|hey)[!. ]*$/.test(t)) {
+        return { reply: 'Oi! Que aplicativo você quer criar? Descreva com suas palavras — por exemplo: “quero um app de estoque para minha loja, com busca e relatório”.', chips: exampleChips() };
+      }
+      if (/(ajuda|como funciona|o que voce faz|o que vc faz)/.test(t) && words.length <= 8) {
+        return {
+          reply: 'Funciono 100% neste aparelho, sem internet e sem contas: você descreve o app, eu interpreto o pedido, pergunto a linguagem se faltar e gero o projeto completo.\n' +
+            'Linguagens: HTML/CSS/JavaScript, Python, Java, Kotlin, C#, PHP e TypeScript.\n' +
+            'Depois de gerar, peça ajustes: “troca para Python”, “adiciona gráficos”, “muda o nome para …”, “adiciona campo telefone”.',
+          chips: exampleChips()
+        };
+      }
+      if (/^(obrigado|obrigada|valeu|perfeito|otimo|legal)[!. ]*$/.test(t)) {
+        return { reply: 'De nada! Se quiser, peça um ajuste ou descreva outro aplicativo.', chips: state.spec ? adjustmentChips() : exampleChips() };
+      }
+      if (/(quero assinar|assinar agora|como assino|assinatura|chave pix|codigo de ativacao|ativar assinatura)/.test(t) && words.length <= 8) {
+        var planLine = isSubscriptionActive()
+          ? 'Sua assinatura está ativa até ' + fmtDate(subscriptionEnd) + '.'
+          : isTrialActive()
+            ? 'Você está no teste grátis: restam ' + daysLeft(trialEndMs()) + ' ' + dayWord(daysLeft(trialEndMs())) + '.'
+            : 'Seu período gratuito/assinatura venceu.';
+        return {
+          reply: planLine + ' A assinatura custa **' + fmtMoney(appConfig.preco) + '/mês**, via Pix manual: ' +
+            'pague pela chave Pix, envie o comprovante ao contato indicado e ative com o código que você receber. ' +
+            'Abri a tela de assinatura para você.',
+          chips: state.spec ? adjustmentChips() : exampleChips(),
+          openSubscription: true
+        };
+      }
+
+      var isNewApp = /(novo app|outro app|outro aplicativo|quero um app|quero um aplicativo|cria um app|criar um app|faz um app|fazer um app|preciso de um app|quero um sistema|quero um controle|quero um cadastro|quero uma agenda|quero um quiz)/.test(t);
+
+      /* Ajustes sobre o projeto já gerado */
+      if (state.spec && !isNewApp) {
+        var rename = text.match(/(?:muda|troca|altera|renomeia)(?:r)?\s+(?:o\s+)?nome\s+para\s+(.+)/i);
+        if (rename) {
+          var newName = rename[1].replace(/^["“]|["”]$/g, '').replace(/[.!]+$/, '').trim();
+          if (newName) {
+            state.spec.appName = newName;
+            return { reply: doGenerate(state.spec), chips: adjustmentChips() };
+          }
+        }
+        var addField = t.match(/(?:adiciona|inclui|coloca|acrescenta)(?:r)?\s+(?:o\s+)?campo\s+(.+)/);
+        if (addField) {
+          var fieldName = addField[1].replace(/[.!]+$/, '').trim();
+          var known = null;
+          EXTRA_FIELDS.forEach(function (extra) {
+            if (has(fieldName, extra.keys)) known = extra.field;
+          });
+          var newField = known
+            ? { key: known.key, label: known.label, type: known.type, options: [] }
+            : {
+                key: slugify(fieldName).replace(/-/g, '_'),
+                label: fieldName.charAt(0).toUpperCase() + fieldName.slice(1),
+                type: has(fieldName, ['data']) ? 'date'
+                  : has(fieldName, ['numero', 'quantidade', 'preco', 'valor', 'idade']) ? 'number' : 'text',
+                options: []
+              };
+          if (state.spec.fields.some(function (f) { return f.key === newField.key; })) {
+            return { reply: 'O campo **' + newField.label + '** já existe no cadastro de ' + state.spec.plural.toLowerCase() + '.', chips: adjustmentChips() };
+          }
+          state.spec.fields.push(newField);
+          return { reply: 'Adicionei o campo **' + newField.label + '**.\n\n' + doGenerate(state.spec), chips: adjustmentChips() };
+        }
+        var removeFeature = t.match(/^(?:remove|tira|retira)(?:r)?\s+(?:o\s+|a\s+)?(.+)/);
+        if (removeFeature) {
+          var toRemove = detectFeatures(removeFeature[1]);
+          var removed = toRemove.filter(function (f) {
+            return state.spec.features.indexOf(f) !== -1;
+          });
+          if (removed.length) {
+            state.spec.features = state.spec.features.filter(function (f) {
+              return removed.indexOf(f) === -1;
+            });
+            return { reply: 'Removi: ' + removed.map(function (f) { return FEATURE_LABELS[f]; }).join(', ') + '.\n\n' + doGenerate(state.spec), chips: adjustmentChips() };
+          }
+        }
+        var wantsSwitch = lang && (words.length <= 4 ||
+          /(troca|muda|converte|gera|faz|passa).*(para|em)\b/.test(t));
+        if (wantsSwitch) {
+          if (lang === state.spec.language) {
+            return { reply: 'O projeto já está em **' + LANGS[lang].label + '**. Quer algum outro ajuste?', chips: adjustmentChips() };
+          }
+          state.spec.language = lang;
+          return { reply: doGenerate(state.spec), chips: adjustmentChips() };
+        }
+        if (/(adiciona|inclui|coloca|acrescenta|quero|preciso|poe)/.test(t)) {
+          var wanted = detectFeatures(text).filter(function (f) {
+            return state.spec.features.indexOf(f) === -1;
+          });
+          if (wanted.length) {
+            state.spec.features = state.spec.features.concat(wanted);
+            return {
+              reply: 'Adicionei: ' + wanted.map(function (f) { return FEATURE_LABELS[f]; }).join(', ') + '.\n\n' + doGenerate(state.spec),
+              chips: adjustmentChips()
+            };
+          }
+          var already = detectFeatures(text);
+          if (already.length) {
+            return { reply: 'Isso já está no projeto: ' + already.map(function (f) { return FEATURE_LABELS[f]; }).join(', ') + '. Quer outra coisa?', chips: adjustmentChips() };
+          }
+        }
+        if (words.length <= 3 && !lang) {
+          return {
+            reply: 'Não entendi esse ajuste. Você pode pedir, por exemplo: “adiciona gráficos”, “troca para Python”, “muda o nome para Loja do Zé”, “adiciona campo telefone” — ou descrever um novo app.',
+            chips: adjustmentChips()
+          };
+        }
+      }
+
+      /* Aguardando a linguagem */
+      if (state.pendingSpec && !isNewApp) {
+        if (lang) {
+          var specReady = state.pendingSpec;
+          specReady.language = lang;
+          return { reply: doGenerate(specReady), chips: adjustmentChips() };
+        }
+        if (/^(gera|pode gerar|pode|sim|confirmo|vai|manda|ok)[!. ]*$/.test(t)) {
+          var pref = preferredLanguage();
+          if (pref) {
+            var specPref = state.pendingSpec;
+            specPref.language = pref;
+            return { reply: doGenerate(specPref), chips: adjustmentChips() };
+          }
+          return { reply: 'Só falta a linguagem. Qual você prefere?', chips: languageChips() };
+        }
+        /* Detalhes extras enquanto espera a linguagem */
+        var extraFeatures = detectFeatures(text).filter(function (f) {
+          return state.pendingSpec.features.indexOf(f) === -1;
+        });
+        var extraFields = [];
+        EXTRA_FIELDS.forEach(function (extra) {
+          var exists = state.pendingSpec.fields.some(function (f) { return f.key === extra.field.key; });
+          if (!exists && has(t, extra.keys)) extraFields.push(extra.field);
+        });
+        if (extraFeatures.length || extraFields.length) {
+          state.pendingSpec.features = state.pendingSpec.features.concat(extraFeatures);
+          extraFields.forEach(function (f) {
+            state.pendingSpec.fields.push({ key: f.key, label: f.label, type: f.type, options: [] });
+          });
+          return askLanguage(state.pendingSpec);
+        }
+        return { reply: 'Entendi o app, só falta a linguagem do código. Qual você prefere?', chips: languageChips() };
+      }
+
+      /* Só a linguagem, sem descrição ainda */
+      if (lang && words.length <= 4 && !state.spec) {
+        $('langSelect').value = lang;
+        return {
+          reply: 'Beleza, linguagem **' + LANGS[lang].label + '** anotada. Agora descreva o aplicativo: o que ele cadastra, para quem é e quais recursos você quer (busca, gráficos, login…).',
+          chips: exampleChips()
+        };
+      }
+
+      /* Nova descrição de aplicativo */
+      var spec = buildSpec(text, preferredLanguage());
+      if (spec.type === 'generico' && words.length <= 5 && !lang) {
+        return {
+          reply: 'Quero acertar no app. Que tipo de aplicativo você imagina? Toque num exemplo ou descreva com mais detalhes — o que ele vai cadastrar e para quem.',
+          chips: exampleChips().concat([{
+            label: 'Cadastro genérico', kind: 'say',
+            value: 'Quero um app de cadastro genérico com nome, descrição e categoria'
+          }])
+        };
+      }
+      state.projectId = null;
+      if (!spec.language) return askLanguage(spec);
+      return {
+        reply: summarize(spec) + '\n\n' + doGenerate(spec),
+        chips: adjustmentChips()
+      };
+    }
+
+    function handleUserText(text) {
+      if (state.busy) { toast('Um instante, estou pensando…'); return; }
+      state.busy = true;
+      addMessage('user', text);
+      setChips([]);
+      var typing = addMessage('ai', '', false);
+      typing.querySelector('.body').innerHTML =
+        '<span class="typing" aria-label="Pensando"><span></span><span></span><span></span></span>';
+      setTimeout(function () {
+        typing.remove();
+        var result;
+        try {
+          result = accessGateResult(text) || processMessage(text);
+        } catch (err) {
+          result = {
+            reply: 'Algo deu errado ao gerar aqui no aparelho. Tente descrever de novo, talvez com outras palavras.',
+            chips: exampleChips()
+          };
+        }
+        addMessage('ai', result.reply);
+        setChips(result.chips || []);
+        if (result.openSubscription) {
+          setTimeout(openSubscription, 450);
+        }
+        saveHistory();
+        state.busy = false;
+        if (state.files.length && window.innerWidth <= 920) {
+          /* No celular, não força a rolagem: a pessoa lê a resposta primeiro. */
+        }
+      }, 350);
+    }
+    function handleChip(chip) {
+      if (chip.kind === 'say') {
+        handleUserText(chip.value);
+      } else if (chip.kind === 'lang') {
+        handleUserText(LANGS[chip.value].label);
+      } else if (chip.kind === 'langs') {
+        if (!hasAccess()) { openSubscription(); return; }
+        addMessage('ai', 'Para qual linguagem você quer converter o **' +
+          (state.spec ? state.spec.appName : 'projeto') + '**?', false);
+        setChips(languageChips());
+      } else if (chip.kind === 'zip') {
+        downloadZip();
+      } else if (chip.kind === 'subscribe') {
+        openSubscription();
+      } else if (chip.kind === 'history') {
+        openDrawer();
+      } else if (chip.kind === 'newapp') {
+        newProject();
+      }
+    }
+
+    /* ---- Ações de baixar / copiar ---- */
+    function downloadSelf() {
+      /* A cópia offline leva a configuração atual embutida (chave Pix,
+         contato, preço e proteção da área do dono), igual à do GitHub. */
+      downloadBlob(new Blob([buildConfiguredHtml(appConfig)], { type: 'text/html;charset=utf-8' }),
+        'ia-criadora-de-aplicativos.html');
+      toast('Baixando esta IA (HTML offline).');
+    }
+    function downloadZip() {
+      if (!state.files.length) return;
+      var folder = slugify(state.spec.appName);
+      downloadBlob(makeZip(state.files, folder),
+        folder + '-' + state.spec.language + '.zip');
+      toast('Projeto baixado em .zip.');
+    }
+    function copyCurrentFile() {
+      if (!state.files.length) return;
+      var content = state.files[state.activeFile].content;
+      function done() { toast('Arquivo copiado: ' + state.files[state.activeFile].path); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(content).then(done, function () { fallbackCopy(content); done(); });
+      } else {
+        fallbackCopy(content);
+        done();
+      }
+    }
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* sem permissão */ }
+      ta.remove();
+    }
+
+    /* ---- Boas-vindas e eventos ---- */
+    function welcome() {
+      var planLine;
+      if (isSubscriptionActive()) {
+        planLine = 'Sua assinatura está ativa até ' + fmtDate(subscriptionEnd) + '.';
+      } else if (isTrialActive()) {
+        planLine = 'Você está no **teste grátis de 2 meses**: restam ' + daysLeft(trialEndMs()) +
+          ' ' + dayWord(daysLeft(trialEndMs())) + ' (até ' + fmtDate(trialEndMs()) +
+          '). Depois, a assinatura é ' + fmtMoney(appConfig.preco) + '/mês via Pix.';
+      } else {
+        planLine = 'Seu período gratuito/assinatura venceu. Assine por ' + fmtMoney(appConfig.preco) +
+          '/mês via Pix para voltar a gerar aplicativos — seus projetos salvos continuam acessíveis em “Meus projetos”.';
+      }
+      addMessage('ai',
+        'Oi! Eu crio aplicativos conversando com você — e rodo **100% neste aparelho**: sem Google, sem servidor, sem banco de dados externo e sem hospedagem. Nada do que você escreve sai daqui.\n\n' +
+        planLine + '\n\n' +
+        'Descreva o app que você quer (o que ele cadastra, para quem é, recursos como busca, gráficos, login…) e, se souber, a linguagem: HTML/JavaScript, Python, Java, Kotlin, C#, PHP ou TypeScript.\n\n' +
+        'Toque num exemplo ou escreva o seu pedido abaixo.');
+      setChips(hasAccess() ? exampleChips() : blockedChips());
+    }
+    function init() {
+      initBilling();
+      renderCode();
+      renderHistory();
+      welcome();
+      $('composer').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var value = $('input').value.trim();
+        if (!value) return;
+        $('input').value = '';
+        handleUserText(value);
+      });
+      $('input').addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && !ev.shiftKey) {
+          ev.preventDefault();
+          $('composer').requestSubmit();
+        }
+      });
+      $('langSelect').addEventListener('change', function () {
+        var lang = preferredLanguage();
+        if (lang && !hasAccess() && (state.pendingSpec || state.spec)) {
+          $('langSelect').value = state.spec ? state.spec.language : '';
+          toast('Assine para voltar a gerar aplicativos.');
+          openSubscription();
+          return;
+        }
+        if (lang && state.pendingSpec) {
+          handleUserText(LANGS[lang].label);
+        } else if (lang && state.spec && state.spec.language !== lang) {
+          handleUserText('Troca para ' + LANGS[lang].label);
+        }
+      });
+      $('downloadSelfBtn').addEventListener('click', downloadSelf);
+      $('historyBtn').addEventListener('click', openDrawer);
+      $('closeDrawerBtn').addEventListener('click', closeDrawer);
+      $('backdrop').addEventListener('click', closeDrawer);
+      $('newProjectBtn').addEventListener('click', newProject);
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeDrawer();
+      });
+      $('copyBtn').addEventListener('click', copyCurrentFile);
+      $('downloadFileBtn').addEventListener('click', function () {
+        if (!state.files.length) return;
+        var file = state.files[state.activeFile];
+        var base = file.path.split('/').pop();
+        downloadBlob(new Blob([file.content], { type: 'text/plain;charset=utf-8' }), base);
+        toast('Baixando ' + base);
+      });
+      $('downloadZipBtn').addEventListener('click', downloadZip);
+      $('wrapBtn').addEventListener('click', function () {
+        state.wrap = !state.wrap;
+        $('wrapBtn').setAttribute('aria-pressed', state.wrap ? 'true' : 'false');
+        renderCode();
+      });
+    }
+    init();
+    </script>
+  </body>
+</html>
